@@ -466,6 +466,14 @@ function assertPackagedNodePtyPrebuild(context) {
     throw new Error(`node-pty 预编译产物缺失: ${targetBinaryPath}`);
 }
 
+/** "3.16.2-20261201.479" -> { shortVersion, shortVersionWindows: "3.16.2.479" }. */
+function windowsNumericVersionMetadata(appVersion) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-\d{8}\.(\d+))?$/.exec(String(appVersion));
+  if (!match) return {};
+  const numeric = `${match[1]}.${match[2]}.${match[3]}.${match[4] ?? "0"}`;
+  return { shortVersion: numeric, shortVersionWindows: numeric };
+}
+
 /** @type {import("electron-builder").Configuration} */
 export default {
   appId: desktopProductIdentity.appId,
@@ -473,6 +481,10 @@ export default {
   // CI 环境下若这些字段缺失会在产物阶段直接失败。这里统一在构建配置补齐，避免依赖外部注入。
   extraMetadata: {
     version: buildMetadata.appVersion,
+    // Windows file properties (2026-12-02): FileVersion was "3.16.2-20261201.479" while
+    // ProductVersion was "3.16.2.0". Both become the numeric "3.16.2.<build>". Only the
+    // exe resources change: electron-updater compares package.json `version` above.
+    ...(targetPlatform.os === "win32" ? windowsNumericVersionMetadata(buildMetadata.appVersion) : {}),
     zcodeProductFlavor: desktopProductIdentity.flavor,
     // 品牌元数据（docs/plan/01 §2.1）：真实域名由 DEEPCODE_WEB_ORIGIN 在构建期注入（owner decision 7）。
     homepage: process.env.DEEPCODE_WEB_ORIGIN?.trim() || "https://deepcode.example",
@@ -510,6 +522,10 @@ export default {
     // 默认也会原样进入安装包。这里统一在主包层做一次裁剪，只移除非运行时文件，LICENSE 继续保留。
     ...PACKAGING_PRUNE_PATTERNS,
     ...createDesktopNativePackagePrunePatterns(targetPlatform.key),
+    // ssh2 ships pagent.exe for the PuTTY Pageant agent; DeepCode does not offer Pageant
+    // (the Windows OpenSSH agent pipe still works), and an extra bundled exe is one more
+    // thing for Defender to flag (2026-12-02).
+    "!**/ssh2/util/pagent.exe",
     "!node_modules/@zcode/**",
     "!node_modules/react/**",
     "!node_modules/react-dom/**",

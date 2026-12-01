@@ -364,24 +364,39 @@
 !ifndef BUILD_UNINSTALLER
   ; electron-builder 会先编译卸载器，但快捷方式目标读取只在安装更新流程中调用。
   ; 若把函数带入卸载器，NSIS 会产生 6010 未引用告警，并在 /WX 下直接中断 Windows CI。
+  ; Reads a .lnk target with the Shell's own COM objects (IShellLinkW + IPersistFile)
+  ; through the System plug-in. It used to start powershell.exe, which made the
+  ; unsigned installer look like a script dropper to Defender (2026-12-02).
   Function ZCodeReadShortcutTarget
     Exch $R9
     Push $R1
     Push $R2
+    Push $R3
+    Push $R4
 
     StrCpy $R2 ""
-    System::Call 'Kernel32::SetEnvironmentVariableW(w "ZCODE_SHORTCUT_PATH", w "$R9") i.R1'
-    StrCmp $R1 "0" zcodeReadShortcutTargetDone 0
-
-    nsExec::ExecToStack /TIMEOUT=5000 `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "[Console]::Out.Write(([Activator]::CreateInstance([type]::GetTypeFromProgID('WScript.Shell'))).CreateShortcut([Environment]::GetEnvironmentVariable('ZCODE_SHORTCUT_PATH')).TargetPath)"`
-    Pop $R1
-    Pop $R2
-    StrCmp $R1 "0" zcodeReadShortcutTargetDone 0
+    ; CLSID_ShellLink, IID_IShellLinkW
+    System::Call 'ole32::CoCreateInstance(g "{00021401-0000-0000-C000-000000000046}", p 0, i 1, g "{000214F9-0000-0000-C000-000000000046}", *p .R1) i .R3'
+    StrCmp $R3 "0" 0 zcodeReadShortcutTargetDone
+    ; IUnknown::QueryInterface(IID_IPersistFile)
+    System::Call '$R1->0(g "{0000010b-0000-0000-C000-000000000046}", *p .R4) i .R3'
+    StrCmp $R3 "0" 0 zcodeReadShortcutTargetRelease
+    ; IPersistFile::Load(path, STGM_READ)
+    System::Call '$R4->5(w R9, i 0) i .R3'
+    StrCmp $R3 "0" 0 zcodeReadShortcutTargetReleaseFile
+    ; IShellLinkW::GetPath(buffer, size, NULL, 0)
+    System::Call '$R1->3(w .R2, i ${NSIS_MAX_STRLEN}, p 0, i 0) i .R3'
+    StrCmp $R3 "0" zcodeReadShortcutTargetReleaseFile 0
     StrCpy $R2 ""
 
+    zcodeReadShortcutTargetReleaseFile:
+      System::Call '$R4->2()'
+    zcodeReadShortcutTargetRelease:
+      System::Call '$R1->2()'
     zcodeReadShortcutTargetDone:
-      System::Call 'Kernel32::SetEnvironmentVariableW(w "ZCODE_SHORTCUT_PATH", p 0) i.R1'
       StrCpy $R9 "$R2"
+      Pop $R4
+      Pop $R3
       Pop $R2
       Pop $R1
       Exch $R9
@@ -427,8 +442,8 @@
     !endif
   ${endIf}
 
-  ; 手动覆盖没有 --updated，继承旧快捷方式时仍需检查目标；首次安装没有旧项，
-  ; 不应额外启动 PowerShell。用户已删除的快捷方式也不会重建。
+  ; 手动覆盖没有 --updated，继承旧快捷方式时仍需检查目标；首次安装没有旧项。
+  ; 用户已删除的快捷方式也不会重建。
   ; assisted installer 完成页始终直接运行本次安装落盘的 exe。
   StrCpy $launchLink "$appExe"
   !ifndef BUILD_UNINSTALLER
