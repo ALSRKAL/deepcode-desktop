@@ -10,7 +10,6 @@ import type {
 import { app } from "electron";
 import { getAppIconDataUrl } from "./editors.js";
 import { logger } from "./logger.js";
-import { readWindowsAumidIcon } from "./windowsAumidIcon.js";
 
 const applicationIconCache = new Map<string, Promise<ApplicationIconInfo | null>>();
 const SAFE_BUNDLE_ID = /^[A-Za-z0-9.-]+$/;
@@ -150,7 +149,9 @@ const defaultApplicationIconLoaderDependencies: ApplicationIconLoaderDependencie
   platform: process.platform,
   getFileIcon: (path, options) => app.getFileIcon(path, options),
   resolveDarwinApplicationPath,
-  readWindowsAumidIcon,
+  // No AUMID reader on Windows (2026-12-02): it ran an encoded PowerShell command that
+  // compiled C# at runtime, a pattern Defender flags. Store apps fall back to their
+  // executable's icon (windows-executable-path) through app.getFileIcon.
 };
 
 function normalizedRequest(
