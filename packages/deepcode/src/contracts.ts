@@ -31,6 +31,10 @@ export const SubscriptionStatusResponseSchema = z.object({
     daysLeft: z.number().int().nonnegative(),
   }),
   limits: z.object({ rpm: z.number().int(), allowedModels: z.array(z.string()) }),
+  /** Model names, descriptions and order for the menu (gateway 2026-12-02). */
+  models: z
+    .array(z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), free: z.boolean() }))
+    .optional(),
   /** Live per-minute window and parallel streams (gateway 2026-12-02); older gateways omit it. */
   requests: z
     .object({

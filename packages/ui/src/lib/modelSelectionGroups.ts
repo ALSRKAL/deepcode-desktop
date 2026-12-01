@@ -9,10 +9,8 @@ import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { shouldShowModelVisionBadge } from "@/lib/modelVisionBadge.js";
 import {
-  DEEPCODE_LOCKED_VALUE_PREFIX,
-  DEEPCODE_MODELS,
-  DEEPCODE_PREMIUM_PLACEHOLDERS,
   deepCodeModelInfo,
+  deepCodeModelRank,
   isDeepCodeProviderId,
   type DeepCodePlanTier,
 } from "@/lib/deepcodeModels.js";
@@ -137,7 +135,6 @@ export function resolveModelDisplayName(
   return decodeCustomModelValue(value)?.modelName ?? null;
 }
 
-const DEEPCODE_PLAN_ORDER: Record<DeepCodePlanTier, number> = { free: 0, trial: 1, starter: 2, pro: 3, team: 4 };
 
 /**
  * DeepCode groups: available models ordered cheapest → strongest, then the models of
@@ -157,35 +154,12 @@ function withDeepCodePresentation(
   if (available.size === 0) return groups;
   const primary = groups.find((g) => g.key.startsWith("registry-provider:account:deepcode"));
   if (!primary) return groups;
-  const rank = (name: string) => {
-    const i = DEEPCODE_MODELS.findIndex((m) => m.name === name);
-    return i < 0 ? DEEPCODE_MODELS.length : i;
-  };
-  primary.items = [...primary.items].sort((a, b) => rank(a.name) - rank(b.name));
-  // Owner-only Synthetic models are not advertised to non-owner accounts at all.
-  const locked = DEEPCODE_MODELS.filter((m) => !m.ownerOnly && !available.has(m.id))
-    .sort((a, b) => DEEPCODE_PLAN_ORDER[a.plan] - DEEPCODE_PLAN_ORDER[b.plan])
-    .map((m) => ({
-      key: `deepcode-locked:${m.id}`,
-      value: `${DEEPCODE_LOCKED_VALUE_PREFIX}${m.id}`,
-      name: m.name,
-      detail: m.detail,
-      lockedBadge: deepcode.planBadge(m.plan),
-      lockedMessage: deepcode.lockedMessage(m.plan),
-    }));
-  primary.items = [...primary.items, ...locked];
-  const premium: ModelSelectGroup = {
-    key: "deepcode-premium-on-request",
-    label: deepcode.premiumGroupLabel,
-    labelBadge: deepcode.onRequestBadge,
-    items: DEEPCODE_PREMIUM_PLACEHOLDERS.map((m) => ({
-      key: `deepcode-premium:${m.id}`,
-      value: `${DEEPCODE_LOCKED_VALUE_PREFIX}premium:${m.id}`,
-      name: m.name,
-      detail: m.detail,
-      lockedBadge: deepcode.onRequestBadge,
-      lockedMessage: deepcode.onRequestMessage,
-    })),
-  };
-  return [...groups, premium];
+  // Strength order from the server (DeepCode Max, then the free models strongest first).
+  const idOf = (key: string) => key.slice(key.lastIndexOf(":") + 1);
+  primary.items = [...primary.items].sort((a, b) => deepCodeModelRank(idOf(a.key)) - deepCodeModelRank(idOf(b.key)));
+  // Every public plan offers the same models (owner decision 2026-12-02), so there are
+  // no locked rows: the menu shows only models the account can use right now.
+  // No "on request" premium group (owner decision 2026-12-02): the menu shows only
+  // the models the account can use.
+  return groups;
 }

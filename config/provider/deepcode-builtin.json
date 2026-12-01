@@ -552,9 +552,11 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
-              "deepcode-pro",
+              "deepcode-max",
               "deepcode-swift",
               "deepcode-spark",
+              "deepcode-nova",
+              "deepcode-pulse",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -610,9 +612,11 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
-              "deepcode-pro",
+              "deepcode-max",
               "deepcode-swift",
               "deepcode-spark",
+              "deepcode-nova",
+              "deepcode-pulse",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -668,9 +672,11 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
-              "deepcode-pro",
+              "deepcode-max",
               "deepcode-swift",
               "deepcode-spark",
+              "deepcode-nova",
+              "deepcode-pulse",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -726,9 +732,11 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
-              "deepcode-pro",
+              "deepcode-max",
               "deepcode-swift",
               "deepcode-spark",
+              "deepcode-nova",
+              "deepcode-pulse",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -2592,7 +2600,7 @@
           }
         },
         {
-          "modelMatch": "^deepcode-pro$",
+          "modelMatch": "^deepcode-max$",
           "config": {
             "enabled": true,
             "properties": {
@@ -2629,10 +2637,10 @@
           "config": {
             "enabled": true,
             "properties": {
-              "contextWindow": 1048576,
+              "contextWindow": 262144,
               "inputFormat": {
                 "supportsText": true,
-                "supportsImage": true,
+                "supportsImage": false,
                 "supportsVideo": false,
                 "supportsAudio": false,
                 "supportsPdf": false
@@ -2641,12 +2649,14 @@
                 "supportsText": true
               },
               "supportsToolCall": true,
-              "supportsJsonSchemaOutput": true
+              "supportsJsonSchemaOutput": false
             },
             "optionSpecs": {
               "reasoningLevel": {
                 "values": [
                   "none",
+                  "low",
+                  "medium",
                   "high"
                 ]
               },
@@ -2661,11 +2671,11 @@
           "config": {
             "enabled": true,
             "properties": {
-              "contextWindow": 1000000,
+              "contextWindow": 262144,
               "inputFormat": {
                 "supportsText": true,
-                "supportsImage": true,
-                "supportsVideo": true,
+                "supportsImage": false,
+                "supportsVideo": false,
                 "supportsAudio": false,
                 "supportsPdf": false
               },
@@ -2673,13 +2683,83 @@
                 "supportsText": true
               },
               "supportsToolCall": true,
-              "supportsJsonSchemaOutput": true
+              "supportsJsonSchemaOutput": false
             },
             "optionSpecs": {
               "reasoningLevel": {
                 "values": [
-                  "disabled",
-                  "enabled"
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-nova$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-pulse$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
                 ]
               },
               "maxOutputTokens": {

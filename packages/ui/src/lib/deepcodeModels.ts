@@ -28,10 +28,14 @@ export interface DeepCodeModelInfo {
  */
 export const DEEPCODE_MODELS: readonly DeepCodeModelInfo[] = [
   // Public plans (owner decision 2026-12-02): three DeepCode names on every plan; the
-  // upstream model is never shown. Pro first: it is the strongest.
-  { id: "deepcode-pro", name: "DeepCode Pro", detail: "Strongest · reasoning and code", plan: "free" },
-  { id: "deepcode-swift", name: "DeepCode Swift", detail: "Free · fast, sees images", plan: "free" },
-  { id: "deepcode-spark", name: "DeepCode Spark", detail: "Free · quick tasks", plan: "free" },
+  // upstream model is never shown. Max first: it is the strongest and the default.
+  { id: "deepcode-max", name: "DeepCode Max", detail: "Strongest · reasoning and code", plan: "free" },
+  // Free slots: the gateway fills them with OpenCode Go's current free models and sends
+  // the description (strength) of each; empty slots are not listed.
+  { id: "deepcode-swift", name: "DeepCode Swift", detail: "Free", plan: "free" },
+  { id: "deepcode-spark", name: "DeepCode Spark", detail: "Free", plan: "free" },
+  { id: "deepcode-nova", name: "DeepCode Nova", detail: "Free", plan: "free" },
+  { id: "deepcode-pulse", name: "DeepCode Pulse", detail: "Free", plan: "free" },
   // Everything below is the owner's private plan only (Go list + Synthetic).
   // Free / trial (OpenCode Go).
   { id: "hy4-flash-free", name: "Hy4 Flash Free", detail: "Free · no credits", plan: "free", ownerOnly: true },
@@ -90,8 +94,43 @@ export function isDeepCodeProviderId(providerId: string): boolean {
   return providerId === "account:deepcode" || providerId.startsWith("account:deepcode:");
 }
 
+/**
+ * Names and one-line descriptions sent by the gateway (subscription status `models`,
+ * 2026-12-02). The free slots change model as OpenCode rotates its free models, so the
+ * server's description wins over the built-in one; the order is the server's strength
+ * order.
+ */
+export interface DeepCodeServerModel {
+  id: string;
+  name: string;
+  description: string | null;
+  free: boolean;
+}
+let serverModels: readonly DeepCodeServerModel[] = [];
+
+export function setDeepCodeServerModels(models: readonly DeepCodeServerModel[] | undefined): void {
+  serverModels = models ?? [];
+}
+
 export function deepCodeModelInfo(modelId: string): DeepCodeModelInfo | undefined {
-  return DEEPCODE_MODELS.find((m) => m.id === modelId);
+  const base = DEEPCODE_MODELS.find((m) => m.id === modelId);
+  const server = serverModels.find((m) => m.id === modelId);
+  if (!server) return base;
+  return {
+    id: modelId,
+    plan: base?.plan ?? "free",
+    ...(base?.ownerOnly ? { ownerOnly: true } : {}),
+    name: server.name,
+    detail: server.description ?? base?.detail ?? "",
+  };
+}
+
+/** Menu position: the server's order when it sent one, else the built-in order. */
+export function deepCodeModelRank(modelId: string): number {
+  const s = serverModels.findIndex((m) => m.id === modelId);
+  if (s >= 0) return s;
+  const i = DEEPCODE_MODELS.findIndex((m) => m.id === modelId);
+  return 1_000 + (i < 0 ? DEEPCODE_MODELS.length : i);
 }
 
 export function isDeepCodeLockedValue(value: string): boolean {

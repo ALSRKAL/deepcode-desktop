@@ -52,6 +52,7 @@ import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
+import { useSubscriptionStore } from "@/store/subscriptionStore.js";
 import {
   resolveDraftDisplayedConfig,
   resolveDraftModelThoughtOption,
@@ -190,6 +191,8 @@ function V4ComposerModelControlsImpl({
     });
   }, [draftMode, effectiveConfig, modelSelectionView?.revision]);
 
+  // Rebuild the menu when the gateway sends new model names (free slots rotate).
+  const deepcodeServerModels = useSubscriptionStore((s) => s.snapshot?.models);
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     if (!modelSelectionView) return [];
     return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, {
@@ -227,7 +230,7 @@ function V4ComposerModelControlsImpl({
         onRequestMessage: intl.formatMessage({ id: "deepcode.models.onRequestMessage" }),
       },
     });
-  }, [displayProvider, intl, modelSelectionView]);
+  }, [displayProvider, intl, modelSelectionView, deepcodeServerModels]);
 
   // DeepCode：点击当前计划不含的模型（或“按需开通”的高端模型）→ 打开网站的订阅页。
   const deepcodeBridge = usePlatform().deepcode;

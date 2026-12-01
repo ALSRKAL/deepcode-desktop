@@ -246,6 +246,25 @@ export const BUILTIN_PLUGIN_SEED_PATHS = {
     ...OFFICE_VIEWER_RUNTIME_PATHS,
   ],
   "skill-creator-plugin": [],
+  // Superpowers was listed as an official plugin but never staged, so the shipped app
+  // had no Superpowers skills (found 2026-12-02).
+  "superpowers-plugin": [
+    "skills/brainstorming/SKILL.md",
+    "skills/diagnosing-superpowers/SKILL.md",
+    "skills/dispatching-parallel-agents/SKILL.md",
+    "skills/executing-plans/SKILL.md",
+    "skills/finishing-a-development-branch/SKILL.md",
+    "skills/receiving-code-review/SKILL.md",
+    "skills/requesting-code-review/SKILL.md",
+    "skills/subagent-driven-development/SKILL.md",
+    "skills/systematic-debugging/SKILL.md",
+    "skills/test-driven-development/SKILL.md",
+    "skills/using-git-worktrees/SKILL.md",
+    "skills/using-superpowers/SKILL.md",
+    "skills/verification-before-completion/SKILL.md",
+    "skills/writing-plans/SKILL.md",
+    "skills/writing-skills/SKILL.md",
+  ],
   "deepcode-essentials-plugin": [
     "skills/anti-slop-design/SKILL.md",
     "skills/capturing-screenshots-and-screenrecord/SKILL.md",

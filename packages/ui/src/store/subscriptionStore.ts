@@ -11,6 +11,7 @@
 import { create } from "zustand";
 import type { DeepCodeUsageUpdated } from "@zcode/shared";
 import type { SubscriptionStatusResponse } from "@zcode/deepcode/contracts";
+import { setDeepCodeServerModels } from "@/lib/deepcodeModels.js";
 
 export type SubscriptionSeverity = "ok" | "warn" | "critical" | "locked";
 export type LockReason = NonNullable<SubscriptionStatusResponse["lock"]>["reason"] | "signed_out";
@@ -87,6 +88,8 @@ export function createSubscriptionStore() {
     lastError: null,
 
     applyStatus(snapshot, now = Date.now()) {
+      // The model menu reads names, descriptions and order from here (free slots rotate).
+      if (snapshot.models) setDeepCodeServerModels(snapshot.models);
       set((state) => ({
         status: "ready",
         // 轮询是服务器事实：覆盖 headers 兜底；notice 若比这次轮询新则保留。
