@@ -37,7 +37,7 @@ Run the platform-appropriate setup script:
 | Platform | Command |
 |----------|---------|
 | macOS / Linux | `bash "$DOCX_SKILL_DIR/env_setup/setup_mac_linux.sh"` |
-| Windows | Not bundled with the app. Only if the dependency check fails and the user agrees, download it and run it: `Invoke-WebRequest "https://raw.githubusercontent.com/ALSRKAL/deepcode-desktop/main/on-demand/env-setup/docx/setup_windows.ps1" -OutFile "$env:TEMP\deepcode-docx-setup.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\deepcode-docx-setup.ps1"`. Or install the packages below one by one. |
+| Windows | Not bundled with the app; downloaded on demand from the official DeepCode Studio repository on GitHub (`https://github.com/ALSRKAL/deepcode-desktop/blob/main/on-demand/env-setup/docx/setup_windows.ps1`). Only if the dependency check fails: tell the user that this script will be downloaded from that address and what it installs (the dependencies and fonts listed below), and run it only after they agree: `Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/ALSRKAL/deepcode-desktop/main/on-demand/env-setup/docx/setup_windows.ps1" -OutFile "$env:TEMP\deepcode-docx-setup.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\deepcode-docx-setup.ps1"`. If they decline, install the packages below one by one instead. |
 
 ### Required Dependencies
 
