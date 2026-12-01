@@ -107,6 +107,42 @@ export function SubscriptionHudChip({ compact = false }: { compact?: boolean }) 
           </span>
         </div>
       ) : null}
+      <RequestsLine />
+    </div>
+  );
+}
+
+/**
+ * Second line under the credits (owner request 2026-12-02): requests used in the
+ * current minute against the plan's limit. At the limit it says when sending opens
+ * again, with a live countdown, instead of a bare "rate limit" error.
+ */
+export function RequestsLine() {
+  const { intl } = useZCodeIntl();
+  const { store, snapshot } = useSubscriptionViewState();
+  const requests = snapshot?.requests;
+  const full = requests !== undefined && requests.limit > 0 && requests.used >= requests.limit;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!full) return;
+    const id = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(id);
+  }, [full]);
+  if (!requests || requests.limit <= 0) return null;
+  const elapsedSec = store.receivedAt !== null ? Math.max(0, Math.floor((now - store.receivedAt) / 1000)) : 0;
+  const opensIn = Math.max(0, requests.resetsInSec - elapsedSec);
+  const label = intl.formatMessage({ id: "deepcode.hud.requests" }, { used: requests.used, limit: requests.limit });
+  return (
+    <div className="mt-1.5" data-testid="subscription-hud-requests">
+      <div className="flex items-center justify-between text-[11px] tabular-nums">
+        <span className="text-foreground-subtle">{intl.formatMessage({ id: "deepcode.hud.requestsLabel" })}</span>
+        <span className={full ? "text-warning" : "text-foreground-subtle"}>
+          {full
+            ? intl.formatMessage({ id: "deepcode.hud.requestsFull" }, { seconds: opensIn })
+            : `${requests.used}/${requests.limit}`}
+        </span>
+      </div>
+      <Progress value={Math.min(requests.used, requests.limit)} max={requests.limit} className="mt-1 h-1" aria-label={label} />
     </div>
   );
 }

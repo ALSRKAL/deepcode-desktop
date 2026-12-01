@@ -31,6 +31,15 @@ export const SubscriptionStatusResponseSchema = z.object({
     daysLeft: z.number().int().nonnegative(),
   }),
   limits: z.object({ rpm: z.number().int(), allowedModels: z.array(z.string()) }),
+  /** Live per-minute window and parallel streams (gateway 2026-12-02); older gateways omit it. */
+  requests: z
+    .object({
+      limit: z.number().int(),
+      used: z.number().int(),
+      resetsInSec: z.number().int().nonnegative(),
+      streams: z.object({ limit: z.number().int(), running: z.number().int() }),
+    })
+    .optional(),
   lock: z
     .object({ reason: z.enum(["quota_exhausted", "expired", "suspended", "payment_failed"]), renewUrl: z.string() })
     .nullable(),

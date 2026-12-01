@@ -1,6 +1,6 @@
 /**
  * DeepCode 模型在选择器中的展示（owner 要求 2026-11-16）：
- * - 品牌名旁显示实际上游模型，用户知道自己在用哪个模型；
+ * - 公开模型只显示 DeepCode 名称，不显示上游模型（owner 2026-12-02）；
  * - 当前计划不含的模型也列出但锁定，标注所需计划，点击打开订阅页；
  * - 大厂高端模型（Anthropic、OpenAI、Google、xAI）只作“按需开通”的占位，不可选。
  * 可用性仍由网关按计划下发（宿主 registry），这里只决定展示；计划与网关
@@ -22,43 +22,49 @@ export interface DeepCodeModelInfo {
 /**
  * Cheapest → strongest, the order users see.
  *
- * Public plans are OpenCode Go only (owner decision 2026-11-23). The Synthetic
- * branded models remain for the owner's private plan and are hidden entirely
- * from every other account.
+ * Public plans show only the three DeepCode names (owner decision 2026-12-02). The
+ * upstream Go models and the Synthetic branded models are the owner's private plan
+ * and are hidden entirely from every other account.
  */
 export const DEEPCODE_MODELS: readonly DeepCodeModelInfo[] = [
+  // Public plans (owner decision 2026-12-02): three DeepCode names on every plan; the
+  // upstream model is never shown. Pro first: it is the strongest.
+  { id: "deepcode-pro", name: "DeepCode Pro", detail: "Strongest · reasoning and code", plan: "free" },
+  { id: "deepcode-swift", name: "DeepCode Swift", detail: "Free · fast, sees images", plan: "free" },
+  { id: "deepcode-spark", name: "DeepCode Spark", detail: "Free · quick tasks", plan: "free" },
+  // Everything below is the owner's private plan only (Go list + Synthetic).
   // Free / trial (OpenCode Go).
-  { id: "hy4-flash-free", name: "Hy4 Flash Free", detail: "Free · no credits", plan: "free" },
-  { id: "deepseek-v4.1-flash", name: "DeepSeek Flash", detail: "DeepSeek V4.1 Flash", plan: "free" },
+  { id: "hy4-flash-free", name: "Hy4 Flash Free", detail: "Free · no credits", plan: "free", ownerOnly: true },
+  { id: "deepseek-v4.1-flash", name: "DeepSeek Flash", detail: "DeepSeek V4.1 Flash", plan: "free", ownerOnly: true },
   // New Go model added by the admin catalog sync (available from Starter/trial).
-  { id: "hungerg-free", name: "HungerG Free", detail: "Stealth reasoning model", plan: "starter" },
+  { id: "hungerg-free", name: "HungerG Free", detail: "Stealth reasoning model", plan: "starter", ownerOnly: true },
   // Starter (Go economy).
-  { id: "glm-5.3-flash", name: "GLM-5.3-Flash", detail: "Zhipu GLM 5.3 Flash", plan: "starter" },
-  { id: "longcat-2.5", name: "LongCat-2.5", detail: "LongCat 2.5", plan: "starter" },
-  { id: "mimo-v2.6-flash", name: "MiMo-V2.6-Flash", detail: "Xiaomi MiMo V2.6 Flash", plan: "starter" },
-  { id: "minimax-m3", name: "MiniMax-M3", detail: "MiniMax M3", plan: "starter" },
-  { id: "qwen3.7-plus", name: "Qwen3.7 Plus", detail: "Qwen 3.7 Plus", plan: "starter" },
-  { id: "hy4", name: "Hy4", detail: "Tencent Hy4", plan: "starter" },
-  { id: "hy3", name: "Hy3", detail: "Tencent Hy3", plan: "starter" },
-  { id: "kimi-k2.7-code", name: "Kimi K2.7 Code", detail: "Moonshot Kimi K2.7 Code", plan: "starter" },
+  { id: "glm-5.3-flash", name: "GLM-5.3-Flash", detail: "Zhipu GLM 5.3 Flash", plan: "starter", ownerOnly: true },
+  { id: "longcat-2.5", name: "LongCat-2.5", detail: "LongCat 2.5", plan: "starter", ownerOnly: true },
+  { id: "mimo-v2.6-flash", name: "MiMo-V2.6-Flash", detail: "Xiaomi MiMo V2.6 Flash", plan: "starter", ownerOnly: true },
+  { id: "minimax-m3", name: "MiniMax-M3", detail: "MiniMax M3", plan: "starter", ownerOnly: true },
+  { id: "qwen3.7-plus", name: "Qwen3.7 Plus", detail: "Qwen 3.7 Plus", plan: "starter", ownerOnly: true },
+  { id: "hy4", name: "Hy4", detail: "Tencent Hy4", plan: "starter", ownerOnly: true },
+  { id: "hy3", name: "Hy3", detail: "Tencent Hy3", plan: "starter", ownerOnly: true },
+  { id: "kimi-k2.7-code", name: "Kimi K2.7 Code", detail: "Moonshot Kimi K2.7 Code", plan: "starter", ownerOnly: true },
   // Pro (Go mid).
-  { id: "qwen3.8-flash", name: "Qwen3.8 Flash", detail: "Qwen 3.8 Flash", plan: "pro" },
-  { id: "hy4-preview", name: "Hy4 preview", detail: "Tencent Hy4 preview", plan: "pro" },
-  { id: "gemini-4-argon", name: "Gemini 4 Argon", detail: "Google Gemini 4 Argon", plan: "pro" },
-  { id: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash", detail: "MiniMax M3.1 Flash", plan: "pro" },
+  { id: "qwen3.8-flash", name: "Qwen3.8 Flash", detail: "Qwen 3.8 Flash", plan: "pro", ownerOnly: true },
+  { id: "hy4-preview", name: "Hy4 preview", detail: "Tencent Hy4 preview", plan: "pro", ownerOnly: true },
+  { id: "gemini-4-argon", name: "Gemini 4 Argon", detail: "Google Gemini 4 Argon", plan: "pro", ownerOnly: true },
+  { id: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash", detail: "MiniMax M3.1 Flash", plan: "pro", ownerOnly: true },
   // Team (Go premium).
-  { id: "glm-5.3", name: "GLM-5.3", detail: "Zhipu GLM 5.3", plan: "team" },
-  { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", detail: "Moonshot Kimi K3.1 Pro", plan: "team" },
-  { id: "kimi-k3", name: "Kimi K3", detail: "Moonshot Kimi K3", plan: "team" },
-  { id: "step-5-preview", name: "Step 5 Preview", detail: "StepFun Step 5 Preview", plan: "team" },
-  { id: "mimo-v2.6-pro", name: "MiMo-V2.6-Pro", detail: "Xiaomi MiMo V2.6 Pro", plan: "team" },
-  { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", detail: "DeepSeek V4 Pro", plan: "team" },
-  { id: "gpt-6-luna", name: "GPT-6 Luna", detail: "OpenAI GPT-6 Luna", plan: "team" },
-  { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", detail: "OpenAI GPT-5.6 Luna", plan: "team" },
-  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", detail: "Anthropic Claude Haiku 5.5", plan: "team" },
-  { id: "grok-4.7", name: "Grok 4.7", detail: "xAI Grok 4.7", plan: "team" },
-  { id: "qwen4-max", name: "Qwen4 Max", detail: "Qwen 4 Max", plan: "team" },
-  { id: "qwen3.8-max", name: "Qwen3.8 Max", detail: "Qwen 3.8 Max", plan: "team" },
+  { id: "glm-5.3", name: "GLM-5.3", detail: "Zhipu GLM 5.3", plan: "team", ownerOnly: true },
+  { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", detail: "Moonshot Kimi K3.1 Pro", plan: "team", ownerOnly: true },
+  { id: "kimi-k3", name: "Kimi K3", detail: "Moonshot Kimi K3", plan: "team", ownerOnly: true },
+  { id: "step-5-preview", name: "Step 5 Preview", detail: "StepFun Step 5 Preview", plan: "team", ownerOnly: true },
+  { id: "mimo-v2.6-pro", name: "MiMo-V2.6-Pro", detail: "Xiaomi MiMo V2.6 Pro", plan: "team", ownerOnly: true },
+  { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", detail: "DeepSeek V4 Pro", plan: "team", ownerOnly: true },
+  { id: "gpt-6-luna", name: "GPT-6 Luna", detail: "OpenAI GPT-6 Luna", plan: "team", ownerOnly: true },
+  { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", detail: "OpenAI GPT-5.6 Luna", plan: "team", ownerOnly: true },
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", detail: "Anthropic Claude Haiku 5.5", plan: "team", ownerOnly: true },
+  { id: "grok-4.7", name: "Grok 4.7", detail: "xAI Grok 4.7", plan: "team", ownerOnly: true },
+  { id: "qwen4-max", name: "Qwen4 Max", detail: "Qwen 4 Max", plan: "team", ownerOnly: true },
+  { id: "qwen3.8-max", name: "Qwen3.8 Max", detail: "Qwen 3.8 Max", plan: "team", ownerOnly: true },
   // Owner-only Synthetic models (private plan).
   { id: "deepcode-default", name: "DeepCode Default", detail: "DeepSeek V4.1 Flash", plan: "team", ownerOnly: true },
   { id: "deepcode-lite", name: "DeepCode Lite", detail: "GLM 4.7 Flash", plan: "team", ownerOnly: true },

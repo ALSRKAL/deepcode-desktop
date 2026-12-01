@@ -37,17 +37,15 @@ describe("DeepCode model menu", () => {
     ]);
   });
 
-  it("locks missing Go models by plan and never advertises owner-only Synthetic models", () => {
-    const [group] = buildRegistryModelSelectGroups(ZCODE_AGENT_PROVIDER, view(["hy4-flash-free"]), labels);
-    const locked = group!.items.filter((i) => i.lockedBadge);
-    const pairs = locked.map((i) => `${i.name}:${i.lockedBadge}`);
-    expect(pairs).toContain("GLM-5.3-Flash:STARTER");
-    expect(pairs).toContain("Qwen3.8 Flash:PRO");
-    expect(pairs).toContain("GLM-5.3:TEAM");
-    // Synthetic branded models are owner-only: non-owners must not see a locked row.
-    expect(pairs).not.toContain("DeepCode Default:TEAM");
-    expect(pairs).not.toContain("DeepCode Architect:TEAM");
-    expect(locked.every((i) => isDeepCodeLockedValue(i.value))).toBe(true);
+  it("public accounts see only the three DeepCode names, Pro first, never an upstream name", () => {
+    const [group] = buildRegistryModelSelectGroups(
+      ZCODE_AGENT_PROVIDER,
+      view(["deepcode-spark", "deepcode-swift", "deepcode-pro"]),
+      labels,
+    );
+    expect(group!.items.map((i) => i.name)).toEqual(["DeepCode Pro", "DeepCode Swift", "DeepCode Spark"]);
+    expect(group!.items.some((i) => i.lockedBadge)).toBe(false);
+    for (const i of group!.items) expect(`${i.name} ${i.detail}`).not.toMatch(/deepseek|hy4|hunger|glm|kimi|qwen/i);
   });
 
   it("exposes per-model input capabilities and reasoning levels", () => {

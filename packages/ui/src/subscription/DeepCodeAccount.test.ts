@@ -34,6 +34,16 @@ describe("refreshDeepCodeSubscription", () => {
     expect(store.getState().snapshot?.credits.remaining).toBe(90);
   });
 
+  it("keeps the live per-minute request window for the requests bar", async () => {
+    const store = createSubscriptionStore();
+    const requests = { limit: 10, used: 10, resetsInSec: 42, streams: { limit: 2, running: 1 } };
+    await refreshDeepCodeSubscription(bridge({ ok: true, status: { ...STATUS, requests }, receivedAt: 1 }), store.getState());
+    expect(store.getState().snapshot?.requests).toEqual(requests);
+    // A gateway without the field still parses (older server).
+    await refreshDeepCodeSubscription(bridge({ ok: true, status: STATUS, receivedAt: 2 }), store.getState());
+    expect(store.getState().snapshot?.requests).toBeUndefined();
+  });
+
   it("ignores a malformed status instead of corrupting the HUD", async () => {
     const store = createSubscriptionStore();
     await refreshDeepCodeSubscription(bridge({ ok: true, status: { credits: "x" }, receivedAt: 1 }), store.getState());

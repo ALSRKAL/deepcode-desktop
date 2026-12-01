@@ -36,6 +36,12 @@ const upstream = JSON.parse(readFileSync(resolve(root, "config/provider/zcode-bu
  * 取到的计划内模型，计划外模型由网关返回 403，权限边界始终在服务端。
  */
 const DEEPCODE_MODELS = [
+  // Public DeepCode names (owner 2026-12-02): every public plan offers these three; the
+  // gateway routes them to OpenCode Go (Pro = deepseek-v4.1-flash, Swift = hy4-flash-free,
+  // Spark = hungerg-free). Users never see the upstream name.
+  "deepcode-pro",
+  "deepcode-swift",
+  "deepcode-spark",
   // Synthetic.new 上游（owner 2026-11-16）：客户端只看到 deepcode-* 品牌 id，网关映射到
   // Synthetic 的 syn:/hf:/infinite: 模型；上游轮换模型时客户端无需发版。
   "deepcode-architect",
@@ -93,6 +99,10 @@ const DEEPCODE_MODELS = [
  * 只有 64000，单独保留。
  */
 const DEEPCODE_MODEL_FACTS = {
+  // Public DeepCode names: the facts of the Go model behind each.
+  "deepcode-pro": { contextWindow: 1000000, image: true, efforts: ["low", "high", "max"], structuredOutput: true },
+  "deepcode-swift": { contextWindow: 1048576, image: true, efforts: ["none", "high"] },
+  "deepcode-spark": { contextWindow: 1000000, image: true, video: true, efforts: ["disabled", "enabled"] },
   // Synthetic (owner-only).
   "deepcode-architect": { contextWindow: 524288, image: true, efforts: ["low", "high", "max"] },
   "deepcode-coder-pro": { contextWindow: 524288, image: false, efforts: ["low", "high", "max"] },

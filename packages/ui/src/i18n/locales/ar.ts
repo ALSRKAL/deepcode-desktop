@@ -1750,6 +1750,9 @@ const ar: Record<string, string> = {
 
   // DeepCode subscription HUD (docs/plan/01 §7) — 需人工复核的机翻
   "deepcode.hud.credits": "متبقي {remaining} كريدت",
+  "deepcode.hud.requestsLabel": "الطلبات / دقيقة",
+  "deepcode.hud.requests": "{used} من {limit} طلب في هذه الدقيقة",
+  "deepcode.hud.requestsFull": "وصلت للحد · يفتح بعد {seconds} ث",
   "deepcode.hud.expiresIn": "متبقٍ {days} يوم",
   "deepcode.hud.usedOf": "استُهلك {used} من {limit}",
   "deepcode.models.plan.free": "مجاني",

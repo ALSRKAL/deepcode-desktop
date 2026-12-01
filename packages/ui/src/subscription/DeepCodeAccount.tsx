@@ -18,6 +18,7 @@ import { useSubscriptionStore } from "@/store/subscriptionStore.js";
 import { SubscriptionHudChip, SubscriptionLockModal } from "@/subscription/SubscriptionHud.js";
 
 export const DEEPCODE_STATUS_POLL_MS = 60_000;
+export const DEEPCODE_STATUS_ACTIVE_POLL_MS = 10_000;
 
 const SIGNED_OUT: DeepCodeAuthState = {
   signedIn: false,
@@ -78,12 +79,24 @@ export function DeepCodeAccountSync() {
       store.reset();
       return;
     }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    // While requests are counting in the per-minute window, refresh faster so the
+    // "requests" bar and its countdown stay true (status calls do not use the plan RPM).
+    const schedule = () => {
+      if (stopped) return;
+      const active = (useSubscriptionStore.getState().snapshot?.requests?.used ?? 0) > 0;
+      timer = setTimeout(tick, active ? DEEPCODE_STATUS_ACTIVE_POLL_MS : DEEPCODE_STATUS_POLL_MS);
+    };
+    const tick = () => {
+      void refreshDeepCodeSubscription(bridge, useSubscriptionStore.getState()).finally(schedule);
+    };
     const run = () => void refreshDeepCodeSubscription(bridge, useSubscriptionStore.getState());
-    run();
-    const timer = setInterval(run, DEEPCODE_STATUS_POLL_MS);
+    tick();
     window.addEventListener("focus", run);
     return () => {
-      clearInterval(timer);
+      stopped = true;
+      if (timer) clearTimeout(timer);
       window.removeEventListener("focus", run);
     };
   }, [bridge, auth.signedIn, auth.user?.id]);

@@ -1771,6 +1771,9 @@ const enUS: Record<string, string> = {
 
   // DeepCode subscription HUD (docs/plan/01 §7)
   "deepcode.hud.credits": "{remaining} credits left",
+  "deepcode.hud.requestsLabel": "Requests / min",
+  "deepcode.hud.requests": "{used} of {limit} requests this minute",
+  "deepcode.hud.requestsFull": "Limit reached · opens in {seconds}s",
   "deepcode.hud.expiresIn": "{days}d left",
   "deepcode.hud.usedOf": "{used} of {limit} used",
   "deepcode.models.plan.free": "Free",

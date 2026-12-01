@@ -552,6 +552,9 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-pro",
+              "deepcode-swift",
+              "deepcode-spark",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -607,6 +610,9 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-pro",
+              "deepcode-swift",
+              "deepcode-spark",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -662,6 +668,9 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-pro",
+              "deepcode-swift",
+              "deepcode-spark",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -717,6 +726,9 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-pro",
+              "deepcode-swift",
+              "deepcode-spark",
               "deepcode-architect",
               "deepcode-coder-pro",
               "deepcode-default",
@@ -2565,6 +2577,103 @@
                 "supportsImage": false,
                 "supportsVideo": false
               }
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "disabled",
+                  "enabled"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-pro$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": true
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "high",
+                  "max"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-swift$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": true
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "none",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-spark$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": true,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": true
             },
             "optionSpecs": {
               "reasoningLevel": {
