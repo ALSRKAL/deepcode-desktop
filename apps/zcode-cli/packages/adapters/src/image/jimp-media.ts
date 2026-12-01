@@ -38,12 +38,8 @@ export function throwIfAborted(signal: AbortSignal | undefined): void {
   throw new Error("Image resize was cancelled");
 }
 
+// 修复（2026-12-02）：输出给模型的图片只能是模型提供方接受的格式。曾允许 bmp/tiff 作为
+// 输出类型，缩放后的 BMP/TIFF 仍以原格式发给模型并被拒（"unsupported image"）。
 function isJimpOutputMime(value: string): value is JimpOutputMime {
-  return (
-    value === JimpMime.bmp ||
-    value === JimpMime.gif ||
-    value === JimpMime.jpeg ||
-    value === JimpMime.png ||
-    value === JimpMime.tiff
-  );
+  return value === JimpMime.gif || value === JimpMime.jpeg || value === JimpMime.png;
 }

@@ -49,9 +49,14 @@ export async function prepareJimpImageForModel(
     });
   }
 
-  const detectedMediaType =
-    detectImageMediaType(input) ?? normalizeMediaType(request.mediaType);
-  if (detectedMediaType === "image/webp") {
+  // 修复（DeepCode Studio，2026-12-02）：用户报告上游拒绝「unsupported image」，且坏图留在
+  // 历史里使之后每一轮都失败。原因：BMP/TIFF 等格式按字节识别不出，回落到声明类型并被
+  // normalize 成 image/png；Jimp 能解码它们，尺寸合规时走「原样返回」分支，于是把 BMP 原始
+  // 字节标成 png 发给模型。现在只有字节本身是 png/jpeg/gif/webp 才允许原样（或 webp 直通），
+  // 其它可解码格式一律重新编码为 PNG（findFirstFittingCandidate 以 png 为源格式）。
+  const sniffedMediaType = detectImageMediaType(input);
+  const detectedMediaType = sniffedMediaType ?? normalizeMediaType(request.mediaType);
+  if (sniffedMediaType === "image/webp") {
     return prepareWebpPassthrough(input, request);
   }
 
@@ -73,6 +78,7 @@ export async function prepareJimpImageForModel(
   const sourceMediaType = normalizeMediaType(detectedMediaType);
 
   if (
+    sniffedMediaType !== undefined &&
     originalWidth <= request.maxDimension &&
     originalHeight <= request.maxDimension &&
     fitsImageBudget(input, budget)

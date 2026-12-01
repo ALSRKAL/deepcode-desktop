@@ -7,7 +7,7 @@ import {
   type ImageResizeResult,
 } from "@zcode/contracts";
 import { prepareJimpImageForModel } from "./jimp-compression.js";
-import { jimpOutputMediaType, throwIfAborted } from "./jimp-media.js";
+import { detectImageMediaType, jimpOutputMediaType, throwIfAborted } from "./jimp-media.js";
 
 export function createJimpImageProcessorAdapter(): ImageProcessorPort {
   return new JimpImageProcessorAdapter();
@@ -24,7 +24,8 @@ class JimpImageProcessorAdapter implements ImageProcessorPort {
     }
 
     const input = Buffer.from(request.data);
-    if (request.mediaType === "image/webp") {
+    // webp 直通只看真实字节，不信声明类型（声明 webp 的 BMP 也会被拒）。
+    if (detectImageMediaType(input) === "image/webp") {
       return {
         data: input,
         mediaType: request.mediaType,
@@ -37,10 +38,13 @@ class JimpImageProcessorAdapter implements ImageProcessorPort {
 
     const originalWidth = image.bitmap.width;
     const originalHeight = image.bitmap.height;
-    if (originalWidth <= request.maxDimension && originalHeight <= request.maxDimension) {
+    // 只有字节本身是模型可接受格式时才原样返回，并以识别出的真实类型标注；
+    // BMP/TIFF 等可解码格式即使尺寸合规也要重新编码（见 jimp-media.ts 的修复说明）。
+    const sniffed = detectImageMediaType(input);
+    if (sniffed && originalWidth <= request.maxDimension && originalHeight <= request.maxDimension) {
       return {
         data: input,
-        mediaType: request.mediaType,
+        mediaType: sniffed,
         originalWidth,
         originalHeight,
         width: originalWidth,
@@ -49,11 +53,14 @@ class JimpImageProcessorAdapter implements ImageProcessorPort {
       };
     }
 
-    image.scaleToFit({
-      h: request.maxDimension,
-      mode: ResizeStrategy.BICUBIC,
-      w: request.maxDimension,
-    });
+    const needsResize = originalWidth > request.maxDimension || originalHeight > request.maxDimension;
+    if (needsResize) {
+      image.scaleToFit({
+        h: request.maxDimension,
+        mode: ResizeStrategy.BICUBIC,
+        w: request.maxDimension,
+      });
+    }
     throwIfAborted(options.signal);
 
     const outputMediaType = jimpOutputMediaType(request.mediaType, image.mime);
@@ -67,7 +74,7 @@ class JimpImageProcessorAdapter implements ImageProcessorPort {
       originalHeight,
       width: image.bitmap.width,
       height: image.bitmap.height,
-      resized: true,
+      resized: needsResize,
     };
   }
 
