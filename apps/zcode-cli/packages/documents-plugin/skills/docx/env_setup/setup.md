@@ -37,7 +37,7 @@ Run the platform-appropriate setup script:
 | Platform | Command |
 |----------|---------|
 | macOS / Linux | `bash "$DOCX_SKILL_DIR/env_setup/setup_mac_linux.sh"` |
-| Windows | `powershell -ExecutionPolicy Bypass -File "$env:DOCX_SKILL_DIR\env_setup\setup_windows.ps1"` |
+| Windows | Not bundled with the app. Only if the dependency check fails and the user agrees, download it and run it: `Invoke-WebRequest "https://raw.githubusercontent.com/ALSRKAL/deepcode-desktop/main/on-demand/env-setup/docx/setup_windows.ps1" -OutFile "$env:TEMP\deepcode-docx-setup.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\deepcode-docx-setup.ps1"`. Or install the packages below one by one. |
 
 ### Required Dependencies
 

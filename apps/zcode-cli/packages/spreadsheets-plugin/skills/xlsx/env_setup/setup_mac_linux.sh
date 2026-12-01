@@ -32,7 +32,7 @@ if [ "$OS" = "Darwin" ]; then
 elif [ "$OS" = "Linux" ]; then
     PLATFORM="linux"
 else
-    echo "Unsupported platform: $OS. For Windows use env_setup/setup_windows.ps1"
+    echo "Unsupported platform: $OS. For Windows see env_setup/setup.md (the Windows script is downloaded on demand)"
     exit 1
 fi
 
