@@ -9,6 +9,7 @@
  *   交给这里；state 校验与 PKCE 兑换在 @zcode/deepcode 的 auth service 内。
  */
 import { hostname } from "node:os";
+import { machineFingerprint } from "./machineFingerprint.js";
 import { BrowserWindow, ipcMain, shell } from "electron";
 import {
   DEEPCODE_DEVICE_CREDENTIAL_KEY,
@@ -104,6 +105,7 @@ export function createDeepCodeAccount(deps: DeepCodeAccountDeps): DeepCodeAccoun
       os: `${platform}-${arch}`.slice(0, 50),
       app_version: deps.appVersion.slice(0, 50),
     },
+    fingerprint: () => machineFingerprint(platform),
     openExternal: deps.openExternal ?? ((url) => shell.openExternal(url)),
     fetchImpl,
     logger: deps.logger,

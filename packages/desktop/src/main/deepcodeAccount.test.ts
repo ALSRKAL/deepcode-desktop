@@ -4,6 +4,7 @@
  * → 代查订阅状态 → 撤销后本地登出；以及门户路径校验与重启后的会话恢复。
  */
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("electron", () => ({
@@ -15,6 +16,8 @@ vi.mock("electron", () => ({
 const { createDeepCodeAccount, isSafePortalPath, DEEPCODE_SESSION_CREDENTIAL_KEY } = await import(
   "./deepcodeAccount.js"
 );
+
+const { fingerprintFromMachineId } = await import("./machineFingerprint.js");
 
 const KEY = `sk-dc-${"k".repeat(43)}`;
 const WEB = "https://portal.test";
@@ -102,6 +105,22 @@ describe("DeepCode account (main process)", () => {
     expect(auth).toMatchObject({ signedIn: true, pending: false, user: { email: "a@b.test" } });
     expect(JSON.stringify(auth)).not.toContain(KEY);
     expect(JSON.stringify(h.broadcasts)).not.toContain(KEY);
+
+    // One free trial per computer: the exchange carries a hashed machine id, never the raw id.
+    const exchange = h.calls.find((c) => c.url === `${WEB}/api/desktop/exchange`)!;
+    const sent = (JSON.parse(String(exchange.init?.body)) as { device: { fingerprint?: string } }).device;
+    const rawId = existsSync("/etc/machine-id") ? readFileSync("/etc/machine-id", "utf8").trim() : "";
+    if (rawId) {
+      expect(sent.fingerprint).toBe(fingerprintFromMachineId(rawId));
+      expect(String(exchange.init?.body)).not.toContain(rawId);
+    }
+  });
+
+  it("machine fingerprints are salted sha256 hex and ignore case/whitespace", () => {
+    const a = fingerprintFromMachineId("ABCDEF0123456789");
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(fingerprintFromMachineId(" abcdef0123456789\n")).toBe(a);
+    expect(a).not.toBe(createHash("sha256").update("abcdef0123456789").digest("hex"));
   });
 
   it("drops an auth link when no sign-in is pending (replay / forged link)", async () => {

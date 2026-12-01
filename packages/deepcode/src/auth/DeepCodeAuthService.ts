@@ -49,6 +49,8 @@ const DEVICE_INFO_SCHEMA = z.object({
   device_name: z.string().min(1).max(100),
   os: z.string().min(1).max(50),
   app_version: z.string().max(50).optional(),
+  /** SHA-256 of the OS machine id: one free trial per computer (2026-12-02). */
+  fingerprint: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
 export interface DeepCodeAuthServiceDeps {
@@ -58,6 +60,8 @@ export interface DeepCodeAuthServiceDeps {
   webOrigin: string;
   /** 当前设备信息（consent 页展示 + exchange 载荷）。 */
   device: z.infer<typeof DEVICE_INFO_SCHEMA>;
+  /** Machine fingerprint, read lazily at sign-in (one free trial per computer). */
+  fingerprint?: () => Promise<string | undefined>;
   /** 打开系统浏览器；由主进程注入 shell.openExternal。 */
   openExternal: (url: string) => void | Promise<void>;
   /** 可注入的 fetch（测试）。默认全局 fetch。 */
@@ -80,6 +84,14 @@ function pkcePair(): { verifier: string; challenge: string } {
 
 export function createDeepCodeAuthService(deps: DeepCodeAuthServiceDeps): DeepCodeAuthService {
   const device = DEVICE_INFO_SCHEMA.parse(deps.device);
+  async function readFingerprint(): Promise<string | undefined> {
+    try {
+      const value = await deps.fingerprint?.();
+      return value && /^[0-9a-f]{64}$/.test(value) ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  }
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
   let pending: PendingSignIn | null = null;
@@ -151,6 +163,7 @@ export function createDeepCodeAuthService(deps: DeepCodeAuthServiceDeps): DeepCo
             name: device.device_name,
             os: device.os,
             app_version: device.app_version,
+            fingerprint: device.fingerprint ?? (await readFingerprint()),
           },
         }),
       });
