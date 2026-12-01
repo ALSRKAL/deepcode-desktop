@@ -1,11 +1,11 @@
 /* eslint-disable max-lines */
-// 安全说明：Cookie 快照、跨平台解密选择与整批写入必须留在同一事务审计边界，
-// 避免拆分后让 Windows App-Bound 原子失败语义与 Linux helper 回退顺序发生漂移。
+// 安全说明：Cookie 快照、跨平台解密选择与整批写入必须留在同一事务审计边界。
+// Windows 不提供 Chrome 导入（2026-12-02，Defender 误报风险），这里只有 macOS/Linux 解密。
 import { createDecipheriv, pbkdf2Sync } from "node:crypto";
 import { copyFile, mkdtemp, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import type { ChromeBrowserDataImportError } from "@zcode/shared";
 import { readChromeCookiesWithHelper } from "./chromeLocalStorageManager.js";
 import {
@@ -16,15 +16,9 @@ import {
 import {
   ChromeCookieAccessDeniedError,
   readMacChromeSafeStorageSecret,
-  readWindowsChromeMasterKey,
   type MacChromeSafeStorageSecretReader,
 } from "./chromeCredentialManager.js";
 import type { LinuxChromePasswordStore } from "./chromeInstallationCandidates.js";
-import {
-  readWindowsChromeAppBoundKey,
-  WindowsChromeAppBoundImportError,
-  type WindowsChromeAppBoundKeyReader,
-} from "./windowsChromeAppBoundKey.js";
 
 const nodeRequire = createRequire(import.meta.url);
 // tsup/esbuild 会把动态 import("node:sqlite") 错误改写为 import("sqlite")，
@@ -104,33 +98,6 @@ function createCbcDecryptor(secret: string, iterations: number): CookieDecryptor
   };
 }
 
-function createWindowsGcmDecryptor(
-  masterKey: Buffer,
-  acceptedPrefixes: ReadonlySet<string>,
-): CookieDecryptorResource {
-  return {
-    decrypt: (encrypted, _hostKey, schemaVersion) => {
-      const buffer = Buffer.from(encrypted);
-      const prefix = buffer.subarray(0, 3).toString("ascii");
-      if (!acceptedPrefixes.has(prefix)) {
-        throw new Error("chrome_cookie_encryption_unsupported");
-      }
-      const nonce = buffer.subarray(3, 15);
-      const authTag = buffer.subarray(buffer.length - 16);
-      const ciphertext = buffer.subarray(15, buffer.length - 16);
-      const decipher = createDecipheriv("aes-256-gcm", masterKey, nonce);
-      decipher.setAuthTag(authTag);
-      const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-      try {
-        return stripChromeHostDigest(decrypted, schemaVersion).toString("utf8");
-      } finally {
-        decrypted.fill(0);
-      }
-    },
-    dispose: () => masterKey.fill(0),
-  };
-}
-
 async function createCookieDecryptor(
   platform: NodeJS.Platform,
   profilePath: string,
@@ -142,12 +109,8 @@ async function createCookieDecryptor(
       1003,
     );
   }
-  if (platform === "win32") {
-    return createWindowsGcmDecryptor(
-      await readWindowsChromeMasterKey(dirname(profilePath)),
-      new Set(["v10", "v11"]),
-    );
-  }
+  // Windows import is not offered (browserDataManager.ts); no DPAPI/PowerShell decryption here.
+  if (platform === "win32") throw new Error("chrome_import_not_supported");
   return createCbcDecryptor("peanuts", 1);
 }
 
@@ -271,7 +234,6 @@ async function collectCookieDetails(options: {
   profilePath: string;
   rows: ChromeCookieRow[];
   schemaVersion: number;
-  windowsChromeAppBoundKeyReader: WindowsChromeAppBoundKeyReader;
 }): Promise<{ details: Electron.CookiesSetDetails[]; skipped: number }> {
   if (options.platform === "linux" && hasEncryptedCookiePrefix(options.rows, "v11")) {
     if (options.chromeExecutablePath) {
@@ -312,43 +274,6 @@ async function collectCookieDetails(options: {
     options.issues.add("chrome_cookie_protection_unsupported");
   }
 
-  let appBoundDecryptor: CookieDecryptorResource | null = null;
-  const containsAppBoundCookie =
-    options.platform === "win32" && hasEncryptedCookiePrefix(options.rows, "v20");
-  if (containsAppBoundCookie) {
-    if (!options.allowElevatedChromeDecryption) {
-      options.issues.add("chrome_cookie_elevation_required");
-    } else if (options.chromeExecutablePath) {
-      try {
-        const key = await options.windowsChromeAppBoundKeyReader({
-          chromeExecutablePath: options.chromeExecutablePath,
-          logger: options.logger,
-          userDataDir: dirname(options.profilePath),
-        });
-        appBoundDecryptor = createWindowsGcmDecryptor(key, new Set(["v20"]));
-        options.logger.info("[browser-data] Chrome App-Bound 解密材料已就绪");
-      } catch (error) {
-        const issue =
-          error instanceof WindowsChromeAppBoundImportError
-            ? error.code
-            : "chrome_cookie_app_bound_decryption_failed";
-        options.issues.add(issue);
-        options.logger.warn(
-          "[browser-data] Chrome App-Bound Cookie 原生解密失败",
-          toSafeBrowserDataError(error),
-        );
-      }
-    } else {
-      options.issues.add("chrome_executable_not_found");
-    }
-
-    if (!appBoundDecryptor) {
-      // 同一 Chrome 数据库可能同时包含明文、旧版和 v20 Cookie。
-      // App-Bound 授权失败时 Cookie 阶段必须保持原子性，不能悄悄写入同批的普通 Cookie。
-      return { details: [], skipped: options.rows.length };
-    }
-  }
-
   let legacyDecryptor: CookieDecryptorResource | null = null;
   const needsLegacyDecryptor = options.rows.some((row) => {
     if (row.value || row.encrypted_value.length === 0) return false;
@@ -376,7 +301,8 @@ async function collectCookieDetails(options: {
       let value = row.value;
       if (!value && row.encrypted_value.length > 0) {
         const prefix = Buffer.from(row.encrypted_value).subarray(0, 3).toString("ascii");
-        const decryptor = prefix === "v20" ? appBoundDecryptor : legacyDecryptor;
+        // v20 is Windows App-Bound encryption; Windows import is not offered.
+        const decryptor = prefix === "v20" ? null : legacyDecryptor;
         if (!decryptor) {
           skipped += 1;
           protectedCookieSkipped = true;
@@ -397,7 +323,6 @@ async function collectCookieDetails(options: {
       details.push(toCookieDetails(row, value, options.importedAt));
     }
   } finally {
-    appBoundDecryptor?.dispose();
     legacyDecryptor?.dispose();
   }
   if (protectedCookieSkipped && options.issues.size === 0) {
@@ -417,7 +342,6 @@ export async function importChromeCookies(options: {
   platform: NodeJS.Platform;
   profilePath: string;
   targetSession: CookieTargetSession;
-  windowsChromeAppBoundKeyReader?: WindowsChromeAppBoundKeyReader;
 }): Promise<ChromeCookieImportResult> {
   const cookieDatabasePath = await resolveChromeCookieDatabasePath(options.profilePath);
   if (!cookieDatabasePath) {
@@ -454,8 +378,6 @@ export async function importChromeCookies(options: {
         profilePath: options.profilePath,
         rows,
         schemaVersion,
-        windowsChromeAppBoundKeyReader:
-          options.windowsChromeAppBoundKeyReader ?? readWindowsChromeAppBoundKey,
       });
       const stats = { imported: 0, skipped: collected.skipped, failed: 0 };
       for (let offset = 0; offset < collected.details.length; offset += COOKIE_IMPORT_CONCURRENCY) {

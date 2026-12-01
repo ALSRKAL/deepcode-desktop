@@ -25,7 +25,6 @@ import {
   type ChromeProfileDiscoveryResult,
 } from "./chromeProfileDiscovery.js";
 import type { LinuxChromePasswordStore } from "./chromeInstallationCandidates.js";
-import type { WindowsChromeAppBoundKeyReader } from "./windowsChromeAppBoundKey.js";
 
 export const EMBEDDED_BROWSER_PARTITION = "persist:zcode-embedded-browser";
 const CACHE_STORAGE_TYPES: Electron.ClearStorageDataOptions["storages"] = [
@@ -83,7 +82,6 @@ export async function importChromeBrowserData(options: {
   profilePath?: string;
   platform?: NodeJS.Platform;
   targetSession?: BrowserSessionLike;
-  windowsChromeAppBoundKeyReader?: WindowsChromeAppBoundKeyReader;
   localStorageImporter?: (options: {
     profilePath: string;
     targetSession: Electron.Session;
@@ -93,8 +91,12 @@ export async function importChromeBrowserData(options: {
   }) => Promise<ChromeLocalStorageImportStats>;
 }): Promise<ChromeBrowserDataImportResult> {
   const platform = options.platform ?? process.platform;
+  // Windows (2026-12-02): Chrome data import is not offered (the settings entry was already
+  // hidden). Its decryption path ran DPAPI through an encoded PowerShell command and an
+  // elevated helper, a pattern Defender treats as an info-stealer, so it is removed.
+  if (platform === "win32") return emptyImportResult("chrome_import_not_supported");
   let detectedChromeExecutablePath = options.chromeExecutablePath;
-  if (platform !== "win32" && !options.profilePath && !detectedChromeExecutablePath) {
+  if (!options.profilePath && !detectedChromeExecutablePath) {
     detectedChromeExecutablePath =
       (await (
         options.chromeExecutableDiscovery ?? (() => resolveChromeExecutablePath({ platform }))
@@ -144,7 +146,6 @@ export async function importChromeBrowserData(options: {
       platform,
       profilePath,
       targetSession,
-      windowsChromeAppBoundKeyReader: options.windowsChromeAppBoundKeyReader,
     });
     result.cookies = cookieImport.stats;
     for (const issue of cookieImport.issues) issues.add(issue);

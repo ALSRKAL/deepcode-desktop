@@ -4203,7 +4203,6 @@ export const diagnosticModules: readonly string[] = [
   "packages/desktop/src/main/webRemoteControl/servicePipe.ts",
   "packages/desktop/src/main/webRemoteControl/transportState.ts",
   "packages/desktop/src/main/windowsAumidIcon.ts",
-  "packages/desktop/src/main/windowsChromeAppBoundKey.ts",
   "packages/desktop/src/main/windowsCuaOperationIndicator.ts",
   "packages/desktop/src/main/windowsCuaOperationIndicatorContent.ts",
   "packages/desktop/src/main/windowsExplorerDelegation.ts",

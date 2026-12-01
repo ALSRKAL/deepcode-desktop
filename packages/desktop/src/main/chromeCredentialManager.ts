@@ -1,7 +1,4 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { createEncodedPowerShellArgs } from "../../scripts/powershell-command.mjs";
 
 const SYSTEM_CREDENTIAL_TIMEOUT_MS = 15_000;
 // macOS `security` 会把 OSStatus 压缩为 8 位进程退出码：
@@ -61,26 +58,4 @@ export async function readMacChromeSafeStorageSecret(
     if (isMacKeychainAccessDenied(error)) throw new ChromeCookieAccessDeniedError();
     throw error;
   }
-}
-
-export async function readWindowsChromeMasterKey(userDataDir: string): Promise<Buffer> {
-  const localState = JSON.parse(await readFile(join(userDataDir, "Local State"), "utf8")) as {
-    os_crypt?: { encrypted_key?: string };
-  };
-  const encryptedKey = localState.os_crypt?.encrypted_key;
-  if (!encryptedKey) throw new Error("chrome_master_key_missing");
-  const script = [
-    "Add-Type -AssemblyName System.Security;",
-    "$data=[Convert]::FromBase64String($zcodeArg0);",
-    "if ([Text.Encoding]::ASCII.GetString($data,0,5) -eq 'DPAPI') {$data=$data[5..($data.Length-1)]};",
-    "$plain=[Security.Cryptography.ProtectedData]::Unprotect($data,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);",
-    "[Convert]::ToBase64String($plain)",
-  ].join("");
-  // 普通 `-Command` 不会把尾随 encryptedKey 注入 `$args`，Windows 导入会拿到空参数。
-  // 使用统一 EncodedCommand 传值，避免命令行二次解析并保留 DPAPI 密文边界。
-  const output = await execFileText(
-    "powershell.exe",
-    createEncodedPowerShellArgs(script, [encryptedKey]),
-  );
-  return Buffer.from(output, "base64");
 }
