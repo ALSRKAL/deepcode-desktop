@@ -8,7 +8,48 @@ const MACOS_TRAFFIC_LIGHT_POSITION_MOVEMENT_GAIN = 1.5;
 export const WINDOWS_WINDOW_CONTROLS_BASE_RIGHT_PADDING_PX = 136;
 export const WINDOWS_TITLE_BAR_HEIGHT_PX = 48;
 const MACOS_TRAFFIC_LIGHT_MIN_POSITION_PX = 4;
+/** Width of the three native buttons (3 x 12px + 2 x 8px gaps), used to mirror them. */
+const MACOS_TRAFFIC_LIGHT_GROUP_WIDTH_PX = 52;
 const customWindowsControls = new WeakSet<BrowserWindow>();
+
+/**
+ * Right-to-left UI on macOS (2026-12-02): the app defaults to Arabic, where the sidebar
+ * and the top overlay (which reserves room for the native buttons) sit on the right,
+ * but the native close/minimize/zoom buttons stayed at the top-left, on top of the
+ * content. In RTL they are mirrored to the top-right, as macOS does for RTL languages,
+ * and follow the window width.
+ */
+let macWindowButtonsRtl = false;
+const macResizeFollowers = new WeakSet<BrowserWindow>();
+
+export function setMacWindowButtonsRtl(rtl: boolean, windows: readonly BrowserWindow[] = []) {
+  macWindowButtonsRtl = rtl;
+  if (process.platform !== "darwin") return;
+  for (const win of windows) {
+    if (!win.isDestroyed()) applyMacWindowButtonPosition(win, currentZoomLevelOf(win));
+  }
+}
+
+export function resolveMacWindowButtonX(windowWidth: number, rtl: boolean): number {
+  if (!rtl) return MACOS_TRAFFIC_LIGHT_BASE_POSITION.x;
+  return Math.max(
+    MACOS_TRAFFIC_LIGHT_MIN_POSITION_PX,
+    windowWidth - MACOS_TRAFFIC_LIGHT_BASE_POSITION.x - MACOS_TRAFFIC_LIGHT_GROUP_WIDTH_PX,
+  );
+}
+
+const lastZoomLevel = new WeakMap<BrowserWindow, number>();
+function currentZoomLevelOf(win: BrowserWindow): number {
+  return lastZoomLevel.get(win) ?? 0;
+}
+
+function applyMacWindowButtonPosition(win: BrowserWindow, zoomLevel: number) {
+  const base = resolveMacOSWindowButtonPositionForZoomLevel(zoomLevel);
+  win.setWindowButtonPosition({
+    x: resolveMacWindowButtonX(win.getBounds().width, macWindowButtonsRtl),
+    y: base.y,
+  });
+}
 
 export function registerCustomWindowsControls(window: BrowserWindow) {
   customWindowsControls.add(window);
@@ -76,12 +117,21 @@ export function syncWindowControlsOverlayForZoomLevel(
   }
 
   if (process.platform === "darwin") {
-    const { buttonPosition, metrics } =
-      resolveMacOSWindowControlsOverlayMetricsForZoomLevel(zoomLevel);
+    const { metrics } = resolveMacOSWindowControlsOverlayMetricsForZoomLevel(zoomLevel);
     // 页面缩放会改变 renderer 顶部栏的视觉尺寸，但 macOS 原生红绿灯不会随页面缩放。
-    // 每次缩放后按同一 zoom factor 调整原生按钮纵向位置；横向位置先保持系统初始值，避免和固定宽度安全区重复补偿。
+    // 每次缩放后按同一 zoom factor 调整原生按钮纵向位置；横向位置 LTR 保持系统初始值，
+    // RTL 镜像到右上角并随窗口宽度移动（见 setMacWindowButtonsRtl）。
     // 红绿灯自身宽度不随页面 zoom 变化，所以 renderer 的 CSS padding 要按 zoom factor 反向补偿。
-    targetWindow.setWindowButtonPosition(buttonPosition);
+    lastZoomLevel.set(targetWindow, zoomLevel);
+    applyMacWindowButtonPosition(targetWindow, zoomLevel);
+    if (!macResizeFollowers.has(targetWindow)) {
+      macResizeFollowers.add(targetWindow);
+      targetWindow.on("resize", () => {
+        if (macWindowButtonsRtl && !targetWindow.isDestroyed()) {
+          applyMacWindowButtonPosition(targetWindow, currentZoomLevelOf(targetWindow));
+        }
+      });
+    }
     targetWindow.webContents.send(PlatformChannels.WindowControlsOverlayChanged, metrics);
     return;
   }

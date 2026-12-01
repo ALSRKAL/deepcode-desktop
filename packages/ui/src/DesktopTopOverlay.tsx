@@ -91,7 +91,7 @@ export function DesktopTopOverlay({
   const isNewTaskButtonVisible = showNewTaskButton ?? !isSidebarVisible;
   const macTopOverlayPaddingStyle =
     isMacDesktop && !isMacFullscreen && Number.isFinite(macWindowControlsLeftPaddingPx)
-      ? { paddingLeft: `${Math.round(macWindowControlsLeftPaddingPx ?? 96)}px` }
+      ? { paddingInlineStart: `${Math.round(macWindowControlsLeftPaddingPx ?? 96)}px` }
       : undefined;
   const windowsTopOverlayPaddingStyle = isWindowsDesktop
     ? {
