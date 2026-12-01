@@ -28,8 +28,13 @@ export interface DeepCodeModelInfo {
  */
 export const DEEPCODE_MODELS: readonly DeepCodeModelInfo[] = [
   // Public plans (owner decision 2026-12-02): three DeepCode names on every plan; the
-  // upstream model is never shown. Max first: it is the strongest and the default.
-  { id: "deepcode-max", name: "DeepCode Max", detail: "Strongest · reasoning and code", plan: "free" },
+  // upstream model is never shown. The plan's DeepSeek name comes first: it is the default.
+  // One DeepSeek model, a stronger name on each plan (owner 2026-12-02); each account
+  // sees only its plan's name, which is its default.
+  { id: "deepcode-ultra", name: "DeepCode Ultra", detail: "Flagship · maximum reasoning", plan: "team" },
+  { id: "deepcode-max", name: "DeepCode Max", detail: "Deep reasoning for complex work", plan: "pro" },
+  { id: "deepcode-plus", name: "DeepCode Plus", detail: "Sharper reasoning for daily coding", plan: "starter" },
+  { id: "deepcode-flow", name: "DeepCode Flow", detail: "Smart, fast everyday agent", plan: "free" },
   // Free slots: the gateway fills them with OpenCode Go's current free models and sends
   // the description (strength) of each; empty slots are not listed.
   { id: "deepcode-swift", name: "DeepCode Swift", detail: "Free", plan: "free" },

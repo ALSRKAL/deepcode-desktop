@@ -36,10 +36,13 @@ const upstream = JSON.parse(readFileSync(resolve(root, "config/provider/zcode-bu
  * 取到的计划内模型，计划外模型由网关返回 403，权限边界始终在服务端。
  */
 const DEEPCODE_MODELS = [
-  // Public DeepCode names (owner 2026-12-02): DeepCode Max (DeepSeek V4.1 Flash) and four
-  // free slots the gateway fills with OpenCode Go's current free models. Users never see
+  // Public DeepCode names (owner 2026-12-02): DeepSeek V4.1 Flash as Flow/Plus/Max/Ultra
+  // (one per plan) and four free slots the gateway fills with OpenCode Go's current free models. Users never see
   // the upstream name.
+  "deepcode-flow",
+  "deepcode-plus",
   "deepcode-max",
+  "deepcode-ultra",
   "deepcode-swift",
   "deepcode-spark",
   "deepcode-nova",
@@ -103,7 +106,11 @@ const DEEPCODE_MODELS = [
 const FREE_SLOT_FACTS = { contextWindow: 262144, image: false, efforts: ["none", "low", "medium", "high"], structuredOutput: false };
 const DEEPCODE_MODEL_FACTS = {
   // Public DeepCode names: the facts of the Go model behind each.
+  // DeepSeek V4.1 Flash under a name per plan: Flow/Plus reason up to "high", Max/Ultra up to "max".
+  "deepcode-flow": { contextWindow: 1000000, image: true, efforts: ["low", "high"], structuredOutput: true },
+  "deepcode-plus": { contextWindow: 1000000, image: true, efforts: ["low", "high"], structuredOutput: true },
   "deepcode-max": { contextWindow: 1000000, image: true, efforts: ["low", "high", "max"], structuredOutput: true },
+  "deepcode-ultra": { contextWindow: 1000000, image: true, efforts: ["low", "high", "max"], structuredOutput: true },
   // Free slots: the gateway puts OpenCode Go's current free models here, so the facts are
   // conservative (256K, text only); the gateway fits reasoning_effort to the real model.
   "deepcode-swift": FREE_SLOT_FACTS,

@@ -37,7 +37,7 @@ describe("DeepCode model menu", () => {
     ]);
   });
 
-  it("public accounts see only the three DeepCode names, Pro first, never an upstream name", () => {
+  it("an account sees its plan's DeepSeek name first, then the free models, never an upstream name", () => {
     const [group] = buildRegistryModelSelectGroups(
       ZCODE_AGENT_PROVIDER,
       view(["deepcode-spark", "deepcode-swift", "deepcode-max"]),

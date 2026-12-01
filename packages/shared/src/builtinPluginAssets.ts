@@ -264,6 +264,11 @@ export const BUILTIN_PLUGIN_SEED_PATHS = {
     "skills/verification-before-completion/SKILL.md",
     "skills/writing-plans/SKILL.md",
     "skills/writing-skills/SKILL.md",
+    "skills/brainstorming/scripts/companion-support.cjs",
+    "skills/brainstorming/scripts/helper.js",
+    "skills/brainstorming/scripts/server.cjs",
+    "skills/brainstorming/scripts/websocket-protocol.cjs",
+    "skills/writing-skills/render-graphs.js",
   ],
   "deepcode-essentials-plugin": [
     "skills/anti-slop-design/SKILL.md",

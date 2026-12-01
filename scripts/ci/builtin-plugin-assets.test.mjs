@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -109,14 +110,14 @@ test("skill scripts keep their local dependencies inside the required seed paths
     const skillsRoot = new URL("skills/", root);
     let files = [];
     try {
-      files = await collect(skillsRoot.pathname);
+      files = await collect(fileURLToPath(skillsRoot));
     } catch (error) {
       if (error.code === "ENOENT") continue;
       throw error;
     }
     for (const file of files) {
       if (!/\.(?:js|mjs|cjs)$/.test(file) || /\.test\./u.test(file)) continue;
-      const relativeFile = posix.relative(new URL(root).pathname, file);
+      const relativeFile = posix.relative(fileURLToPath(root), file);
       const source = await readFile(file, "utf8");
       for (const specifier of collectLocalModuleSpecifiers(source)) {
         const target = posix.normalize(

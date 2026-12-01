@@ -552,7 +552,10 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-flow",
+              "deepcode-plus",
               "deepcode-max",
+              "deepcode-ultra",
               "deepcode-swift",
               "deepcode-spark",
               "deepcode-nova",
@@ -612,7 +615,10 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-flow",
+              "deepcode-plus",
               "deepcode-max",
+              "deepcode-ultra",
               "deepcode-swift",
               "deepcode-spark",
               "deepcode-nova",
@@ -672,7 +678,10 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-flow",
+              "deepcode-plus",
               "deepcode-max",
+              "deepcode-ultra",
               "deepcode-swift",
               "deepcode-spark",
               "deepcode-nova",
@@ -732,7 +741,10 @@
           "config": {
             "group": "deepcode",
             "builtinModelIds": [
+              "deepcode-flow",
+              "deepcode-plus",
               "deepcode-max",
+              "deepcode-ultra",
               "deepcode-swift",
               "deepcode-spark",
               "deepcode-nova",
@@ -2600,7 +2612,104 @@
           }
         },
         {
+          "modelMatch": "^deepcode-flow$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": true
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-plus$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": true
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
           "modelMatch": "^deepcode-max$",
+          "config": {
+            "enabled": true,
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsAudio": false,
+                "supportsPdf": false
+              },
+              "outputFormat": {
+                "supportsText": true
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": true
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "high",
+                  "max"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 65536
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "^deepcode-ultra$",
           "config": {
             "enabled": true,
             "properties": {
