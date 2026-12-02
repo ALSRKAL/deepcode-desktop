@@ -44,7 +44,12 @@ jobs:
           got=$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1)
           [ "$want" = "$got" ] || { echo "checksum mismatch"; exit 1; }
           case "$RUNNER_OS" in
-            Windows) powershell -Command "Start-Process -FilePath '$f' -ArgumentList '/S','/currentuser' -Wait" ;;
+            Windows)
+              # v0.1.25 and older crash on about half of first installs (fixed in v0.1.26), so retry.
+              for i in $(seq 1 40); do
+                powershell -Command "Start-Process -FilePath '$f' -ArgumentList '/S','/currentuser' -Wait"
+                [ -f "$LOCALAPPDATA/Programs/DeepCode Studio/DeepCode Studio.exe" ] && { echo "old release installed on try $i"; break; }
+              done ;;
             macOS) ditto -x -k "$f" "$HOME/Applications" && codesign --force --deep --sign - "$HOME/Applications/DeepCode Studio.app" ;;
             Linux) sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libfuse2t64 >/dev/null; mkdir -p "$HOME/app" && cp "$f" "$HOME/app/DeepCode-Studio.AppImage" && chmod +x "$HOME/app/DeepCode-Studio.AppImage" ;;
           esac
@@ -88,14 +93,47 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node drive.mjs "$EXE"; else node drive.mjs "$EXE"; fi
       - name: The new version is installed
         run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+          cat > click.ps1 <<'PS'
+          # Act as the user: press the wizard's default button (Next / Install / Finish) until it closes.
+          Add-Type -Namespace W -Name U -MemberDefinition @"
+          [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+          [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+          [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+          [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+          "@
+          $seen = $false
+          foreach ($i in 1..100) {
+            $w = Get-Process | Where-Object { $_.MainWindowTitle -like "DeepCode Studio*Setup*" } | Select-Object -First 1; $h = if ($w) { $w.MainWindowHandle } else { [IntPtr]::Zero }
+            if ($h -eq [IntPtr]::Zero) { if ($seen) { Write-Output "WIZARD closed"; break }; Start-Sleep 3; continue }
+            $seen = $true
+            $b = [W.U]::GetDlgItem($h, 1); $t = New-Object Text.StringBuilder 100
+            [void][W.U]::GetWindowText($b, $t, 100)
+            $on = [W.U]::IsWindowEnabled($b)
+            Write-Output "WIZARD button=[$t] enabled=$on"
+            if ($on) { [void][W.U]::PostMessage($h, 0x111, [IntPtr]1, $b) }
+            Start-Sleep 3
+          }
+          if (-not $seen) { Write-Output "WIZARD never appeared"; Get-Process | Where-Object MainWindowTitle | Select-Object Name, MainWindowTitle | Format-Table | Out-String }
+          PS
+          powershell -File click.ps1
+          sleep 20
+          else
           sleep 90
+          fi
           want=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,assets -q '.assets[].name' | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+-[0-9]\+\.[0-9]\+' | sort -V | tail -1)
           echo "newest release version: $want"
           case "$RUNNER_OS" in
-            Windows) got=$(powershell -Command "(Get-Item \"\$env:LOCALAPPDATA\\Programs\\DeepCode Studio\\DeepCode Studio.exe\").VersionInfo.ProductVersion"); ls "$LOCALAPPDATA/Programs/DeepCode Studio" | head; echo "exe ProductVersion: $got" ;;
+            Windows)
+              w="${want%%-*}.${want##*.}"
+              for i in $(seq 1 40); do
+                v=$(powershell -Command "(Get-Item \"\$env:LOCALAPPDATA\\Programs\\DeepCode Studio\\DeepCode Studio.exe\").VersionInfo.ProductVersion" 2>/dev/null | tr -d '\r' || true)
+                [ "$v" = "$w" ] && break; sleep 10
+              done
+              want="$w"; tail -n 30 "$TEMP/ZCode-installer.log" || true; tasklist | grep -i deepcode || echo "app not running"
+              got=$(powershell -Command "(Get-Item \"\$env:LOCALAPPDATA\\Programs\\DeepCode Studio\\DeepCode Studio.exe\").VersionInfo.ProductVersion" | tr -d '\r'); ls "$LOCALAPPDATA/Programs/DeepCode Studio" | head; echo "exe ProductVersion: $got" ;;
             macOS) got=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$HOME/Applications/DeepCode Studio.app/Contents/Info.plist"); echo "app version: $got"; pgrep -x "DeepCode Studio" && echo "reopened after update" ;;
             Linux) ls -la "$HOME/app"; tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName'); gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt -O sums.txt; f=$(ls -t "$HOME/app"/*.AppImage | head -1); sha=$(sha256sum "$f" | cut -d' ' -f1); grep -q "$sha" sums.txt && got="$want"; echo "AppImage $f sha matches $tag: ${got:-no}" ;;
           esac
-          case "$got" in *"$want"*|"${want%%-*}"*) ;; esac
           echo "installed=$got want=$want"
-          [ "$RUNNER_OS" = Windows ] || [ "$got" = "$want" ]
+          [ "$got" = "$want" ]
