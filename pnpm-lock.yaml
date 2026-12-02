@@ -15,6 +15,9 @@ patchedDependencies:
   '@ai-sdk/openai-compatible@2.0.60':
     hash: 9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b
     path: patches/@ai-sdk__openai-compatible@2.0.60.patch
+  app-builder-lib@26.8.1:
+    hash: f7c3066ca5447aa829e61211393505b05abf7ddb886733a564eab018f6b7fe37
+    path: patches/app-builder-lib@26.8.1.patch
   playwright-core@1.59.1:
     hash: 08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179
     path: patches/playwright-core@1.59.1.patch
@@ -14606,7 +14609,7 @@ snapshots:
 
   app-builder-bin@5.0.0-alpha.12: {}
 
-  app-builder-lib@26.8.1(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1):
+  app-builder-lib@26.8.1(patch_hash=f7c3066ca5447aa829e61211393505b05abf7ddb886733a564eab018f6b7fe37)(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1):
     dependencies:
       '@develar/schema-utils': 2.6.5
       '@electron/asar': 3.4.1
@@ -15647,7 +15650,7 @@ snapshots:
 
   dmg-builder@26.8.1(electron-builder-squirrel-windows@26.8.1):
     dependencies:
-      app-builder-lib: 26.8.1(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1)
+      app-builder-lib: 26.8.1(patch_hash=f7c3066ca5447aa829e61211393505b05abf7ddb886733a564eab018f6b7fe37)(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1)
       builder-util: 26.8.1
       fs-extra: 10.1.0
       iconv-lite: 0.6.3
@@ -15740,7 +15743,7 @@ snapshots:
 
   electron-builder-squirrel-windows@26.8.1(dmg-builder@26.8.1):
     dependencies:
-      app-builder-lib: 26.8.1(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1)
+      app-builder-lib: 26.8.1(patch_hash=f7c3066ca5447aa829e61211393505b05abf7ddb886733a564eab018f6b7fe37)(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1)
       builder-util: 26.8.1
       electron-winstaller: 5.4.0
     transitivePeerDependencies:
@@ -15749,7 +15752,7 @@ snapshots:
 
   electron-builder@26.8.1(electron-builder-squirrel-windows@26.8.1):
     dependencies:
-      app-builder-lib: 26.8.1(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1)
+      app-builder-lib: 26.8.1(patch_hash=f7c3066ca5447aa829e61211393505b05abf7ddb886733a564eab018f6b7fe37)(dmg-builder@26.8.1)(electron-builder-squirrel-windows@26.8.1)
       builder-util: 26.8.1
       builder-util-runtime: 9.5.1
       chalk: 4.1.2

@@ -1,0 +1,16 @@
+diff --git a/templates/nsis/multiUser.nsh b/templates/nsis/multiUser.nsh
+index c345dee7a888323198897dbab393bd167aedd9b8..1d5ec30030f55b23f82487839a4669a175d049d6 100644
+--- a/templates/nsis/multiUser.nsh
++++ b/templates/nsis/multiUser.nsh
+@@ -32,8 +32,9 @@ Var installMode
+       # Win7 has a per-user programfiles known folder and this can be a non-default location
+       System::Call 'SHELL32::SHGetKnownFolderPath(g "${FOLDERID_UserProgramFiles}", i ${KF_FLAG_CREATE}, p 0, *p .r2)i.r1'
+       ${If} $1 == 0
+-        System::Call '*$2(&w${NSIS_MAX_STRLEN} .s)'
+-        StrCpy $0 $1
++        # DeepCode: upstream read NSIS_MAX_STRLEN characters (16 KB) from this short string and
++        # crashed (0xC0000005 in System.dll) when unmapped memory followed it. The value was never
++        # used: System::Store L below restores $0. Only free the string.
+         System::Call 'OLE32::CoTaskMemFree(p r2)'
+       ${endif}
+       System::Store L
