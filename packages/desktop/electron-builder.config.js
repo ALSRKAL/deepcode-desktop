@@ -526,6 +526,13 @@ export default {
     // (the Windows OpenSSH agent pipe still works), and an extra bundled exe is one more
     // thing for Defender to flag (2026-12-02).
     "!**/ssh2/util/pagent.exe",
+    // shadcn is a component CLI that @zcode/ui lists only for its CSS (compiled into the
+    // renderer at build time); nothing loads it at runtime. Its opener chain (open ->
+    // wsl-utils -> powershell-utils) runs PowerShell with -EncodedCommand on Windows.
+    "!**/node_modules/shadcn/**",
+    "!**/node_modules/open/**",
+    "!**/node_modules/wsl-utils/**",
+    "!**/node_modules/powershell-utils/**",
     "!node_modules/@zcode/**",
     "!node_modules/react/**",
     "!node_modules/react-dom/**",

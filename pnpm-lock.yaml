@@ -15,6 +15,9 @@ patchedDependencies:
   '@ai-sdk/openai-compatible@2.0.60':
     hash: 9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b
     path: patches/@ai-sdk__openai-compatible@2.0.60.patch
+  playwright-core@1.59.1:
+    hash: 08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179
+    path: patches/playwright-core@1.59.1.patch
 
 importers:
 
@@ -77,7 +80,7 @@ importers:
         version: 1.60.0
       playwright-core:
         specifier: 1.59.1
-        version: 1.59.1
+        version: 1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179)
       postject:
         specifier: 1.0.0-alpha.6
         version: 1.0.0-alpha.6
@@ -192,7 +195,7 @@ importers:
         version: 2.15.6
       playwright-core:
         specifier: 1.59.1
-        version: 1.59.1
+        version: 1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179)
       proxy-agent:
         specifier: ^8.0.1
         version: 8.0.1
@@ -328,7 +331,7 @@ importers:
         version: 0.25.12
       playwright-core:
         specifier: 1.59.1
-        version: 1.59.1
+        version: 1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179)
       typescript:
         specifier: ^5.9.0
         version: 5.9.3
@@ -370,7 +373,7 @@ importers:
         version: 17.4.2
       playwright-core:
         specifier: 1.59.1
-        version: 1.59.1
+        version: 1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179)
     devDependencies:
       esbuild:
         specifier: ^0.25.0
@@ -480,6 +483,8 @@ importers:
       vite:
         specifier: ^7.2.6
         version: 7.3.3(@types/node@24.12.2)(jiti@2.6.1)(lightningcss@1.32.0)(tsx@4.21.0)(yaml@2.9.0)
+
+  apps/zcode-cli/packages/deepcode-essentials-plugin: {}
 
   apps/zcode-cli/packages/documents-plugin:
     devDependencies:
@@ -626,7 +631,7 @@ importers:
         version: 5.4.296
       playwright-core:
         specifier: 1.59.1
-        version: 1.59.1
+        version: 1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179)
       react:
         specifier: 19.2.7
         version: 19.2.7
@@ -851,7 +856,7 @@ importers:
         version: 1.1.0
       playwright-core:
         specifier: 1.59.1
-        version: 1.59.1
+        version: 1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179)
       react:
         specifier: 19.2.7
         version: 19.2.7
@@ -18646,7 +18651,7 @@ snapshots:
       exsolve: 1.0.8
       pathe: 2.0.3
 
-  playwright-core@1.59.1: {}
+  playwright-core@1.59.1(patch_hash=08b0ef7ca1f30c6e7457e800c147ec920fe1f9b6a57c876d4e160f4b9e44f179): {}
 
   plist@3.1.0:
     dependencies:
