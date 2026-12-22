@@ -8,6 +8,8 @@ export {
   useAssistantCodeCommentFeatureEnabled,
 } from "./AssistantCodeCommentFeatureProvider.js";
 export { Root } from "./Root.js";
+export { setDeepCodeServerModels } from "./lib/deepcodeModels.js";
+export type { DeepCodeServerModel } from "./lib/deepcodeModels.js";
 export { UpdateStatusWindowRoot } from "./UpdateStatusWindowRoot.js";
 export { ConfirmDialogHost } from "./ConfirmDialog.js";
 export { Terminal } from "./Terminal.js";

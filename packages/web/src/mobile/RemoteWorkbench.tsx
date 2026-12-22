@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { AppErrorBoundary, Root, ZCodeIntlProvider } from "@zcode/ui";
+import { AppErrorBoundary, Root, ZCodeIntlProvider, setDeepCodeServerModels } from "@zcode/ui";
 import type { RemoteServiceAccess } from "@zcode/client";
 import type { WebRemoteControlBootstrapResult } from "@zcode/shared";
 import { MobileRemoteControlClient, readPairingParamsFromLocation } from "./protocol.js";
+import { loadDeepCodeModelNames } from "./deepcodeModelNames.js";
 import { presentMobileConnection, type MobileConnectionSnapshot } from "./connectionPresentation.js";
 import { findKnownDeviceDisplay, rememberKnownDeviceDisplay } from "./knownDeviceDisplayCache.js";
 import { pickBridgeWorkspace } from "./mobileTasks.js";
@@ -45,6 +46,20 @@ export function RemoteWorkbench() {
   const [error, setError] = useState<string | null>(null);
   const clientRef = useRef<MobileRemoteControlClient | null>(null);
   const platform = useMemo(() => createWebPlatform(), []);
+  const [namesReady, setNamesReady] = useState(false);
+
+  // Names are read once, before <Root> mounts: the model menu does not re-render for them.
+  useEffect(() => {
+    let cancelled = false;
+    void loadDeepCodeModelNames().then((models) => {
+      if (cancelled) return;
+      setDeepCodeServerModels(models);
+      setNamesReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // 配对 + 连接：整页生命周期只有一个客户端。
   useEffect(() => {
@@ -167,7 +182,7 @@ export function RemoteWorkbench() {
 
   const presentation = presentMobileConnection(connection.state, connection.detail);
 
-  if (!mounted) {
+  if (!mounted || !namesReady) {
     const detail = !paired
       ? presentation.description
       : bootstrap && !workspace
