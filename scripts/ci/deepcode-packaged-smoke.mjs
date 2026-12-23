@@ -6,6 +6,8 @@
  *  1. Launches the packaged executable with an isolated HOME/data dir, all DNS
  *     resolution disabled except loopback and a fail-closed proxy that records
  *     every host the app tries to reach (D-11 network allowlist).
+ *  1b. Walks the welcome flow (hello, setup, new model); after the checks it restarts
+ *     the app and requires that the flow does not come back.
  *  2. Waits for the workbench (database ready → composer visible).
  *  3. Checks identity: app name "DeepCode Studio", Arabic default UI (dir=rtl).
  *  4. Checks the DeepCode account bridge (main ↔ preload ↔ renderer): signed out,
@@ -21,6 +23,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { walkWelcomeFlow } from "../lib/welcome-flow.mjs";
 import { startFailClosedProxy } from "../lib/zcode-cli-rust-desktop-network.mjs";
 import { closeDesktopApp, launchDesktopApp, waitForDatabaseReady } from "../lib/zcode-cli-rust-desktop-app.mjs";
 
@@ -121,6 +124,17 @@ async function main() {
     pass("launch", "first window opened");
 
     try {
+      const { setupShown, text } = await walkWelcomeFlow(handle.page, {
+        shot: (name) =>
+          handle.page.screenshot({ path: join(evidenceDir, `${report.platform}-${name}.png`) }).catch(() => {}),
+      });
+      if (setupShown && text.includes("DeepCode Flow") && text.includes("13.1")) pass("welcome.firstOpen", "hello, setup and model pages shown");
+      else fail("welcome.firstOpen", { setupShown, text });
+    } catch (error) {
+      fail("welcome.firstOpen", String(error?.message ?? error));
+    }
+
+    try {
       await waitForDatabaseReady(handle.page, { timeoutMs: 180_000 });
       pass("workbench", "composer visible (database ready)");
     } catch (error) {
@@ -170,6 +184,22 @@ async function main() {
     if (upstream.length === 0) pass("network.noUpstreamHosts", `${report.network.attempted.length} other attempt(s) recorded`);
     else fail("network.noUpstreamHosts", upstream);
     report.errors = handle.errors.slice(0, 50);
+
+    await closeDesktopApp(handle.app);
+    handle = await launchDesktopApp({
+      electronBinary: executable,
+      env,
+      proxyUrl: proxy.url,
+      packaged: true,
+      extraArgs: ["--lang=ar"],
+      timeoutMs: 120_000,
+    });
+    try {
+      await waitForDatabaseReady(handle.page, { timeoutMs: 120_000 });
+      pass("welcome.onlyOnce", "the second start opens the workspace directly");
+    } catch (error) {
+      fail("welcome.onlyOnce", String(error?.message ?? error));
+    }
   } catch (error) {
     fail("launch", String(error?.stack ?? error));
   } finally {

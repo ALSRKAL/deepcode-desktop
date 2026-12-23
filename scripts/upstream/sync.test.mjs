@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { toLogicalClasses } from "../codemod/logical-classes.mjs";
 import { addMissingArabicKeys, localeEntries, mechanical, ownedByCodemods } from "./sync.mjs";
 
 test("codemods are idempotent on every file they own (re-running changes nothing)", () => {
@@ -30,6 +31,12 @@ test("brand codemod keeps identifiers and the upstream attribution", () => {
   assert.match(out, /"Open DeepCode Studio"/);
   const about = "packages/desktop/src/main/about.ts";
   assert.equal(mechanical(about, `basedOn: "Based on ZCodium (Apache-2.0)",\n`), `basedOn: "Based on ZCodium (Apache-2.0)",\n`);
+});
+
+test("logical-class codemod keeps centring physical (RTL dialogs left the window)", () => {
+  const centred = 'className="fixed left-1/2 -translate-x-1/2" className="left-[50%] translate-x-[-50%]"';
+  assert.equal(toLogicalClasses(centred), centred);
+  assert.equal(toLogicalClasses('"left-1 left-12"'), '"start-1 start-12"');
 });
 
 test("logical-class codemod re-derives a file from a newer upstream version", () => {

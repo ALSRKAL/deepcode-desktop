@@ -48,11 +48,11 @@ export function resolveToastStackClassName(position: ToastPosition): string {
   const bottomInset = "bottom-[calc(1rem+env(safe-area-inset-bottom))]";
   switch (position) {
     case "top-center":
-      return "fixed top-16 start-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-2";
+      return "fixed top-16 left-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-2";
     case "top-right":
       return "fixed end-4 top-16 z-[9999] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2";
     case "bottom-center":
-      return `fixed ${bottomInset} start-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-2`;
+      return `fixed ${bottomInset} left-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-2`;
     case "bottom-left":
       return `fixed ${bottomInset} start-4 z-[9999] flex flex-col items-start gap-2`;
   }

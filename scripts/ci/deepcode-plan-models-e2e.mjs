@@ -27,6 +27,8 @@ const menuText = async () => {
   return t.split("\n").join(" | ");
 };
 try {
+  const { walkWelcomeFlow } = await import("../lib/welcome-flow.mjs");
+  await walkWelcomeFlow(page);
   const so = page.locator('[data-testid="deepcode-account-signed-out"]'); await so.waitFor({ timeout: 120000 });
   await so.getByRole("button").first().click();
   let url = null; for (let i = 0; i < 60 && !url; i++) { url = (await app.evaluate(() => globalThis.__o)).find((u) => u.includes("/auth/desktop")); if (!url) await sleep(250); }

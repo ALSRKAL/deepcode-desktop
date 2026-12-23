@@ -164,8 +164,17 @@ export function OccupationOnboarding({
     const initialMode = entry?.interfaceMode ?? savedInterfaceMode;
     setMode(initialMode);
     // 编程模式默认关闭主动工作记忆；办公模式才恢复上次的勾选。
-    setMemory(initialMode === "office" && (entry?.memoryEnabled ?? true));
-    setSuggestions(entry?.proactiveSuggestionsEnabled ?? initialMode === "office");
+    // 欢迎流程会给老用户自动打开引导：没有作答记录时以当前设置为准，不能悄悄关掉已开启的记忆。
+    setMemory(
+      entry
+        ? initialMode === "office" && (entry.memoryEnabled ?? true)
+        : settings?.memoryEnabled === true || initialMode === "office",
+    );
+    setSuggestions(
+      entry?.proactiveSuggestionsEnabled ??
+        settings?.proactiveSuggestionsEnabled ??
+        initialMode === "office",
+    );
     setMigration(false);
     setError(false);
   };
@@ -193,11 +202,13 @@ export function OccupationOnboarding({
       if (mode) setInterfaceMode(mode);
       logger.info("[occupation-onboarding] 保存偏好", { interfaceMode: mode });
       await update({
-        // settings 侧保持既有语义：跳过落保守默认值（职业 other / 偏好关），
+        // 跳过偏好页 = 不改动现有设置（新用户两项本来就是关）。
         // "跳过也算答案"的区分度只体现在 onboarding-record.json 里。
         onboardingOccupation: occupation ?? "other",
-        memoryEnabled: skip ? false : memory,
-        proactiveSuggestionsEnabled: !skip && mode === "office" && suggestions,
+        memoryEnabled: skip ? settings.memoryEnabled : memory,
+        proactiveSuggestionsEnabled: skip
+          ? settings.proactiveSuggestionsEnabled === true
+          : mode === "office" && suggestions,
       });
 
       // 偏好保存成功后结束引导，本地完成记录的错误单独处理。

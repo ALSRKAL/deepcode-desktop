@@ -538,7 +538,7 @@ export function ImagePreviewDialog({
           ) : null
         ) : null}
         {!activeItemIsVideo ? (
-          <div className="pointer-events-auto absolute bottom-4 start-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-popover-border bg-popover/95 p-1 shadow-md [app-region:no-drag]">
+          <div className="pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-popover-border bg-popover/95 p-1 shadow-md [app-region:no-drag]">
             <Button
               type="button"
               aria-label={intl.formatMessage({ id: "markdownImage.zoomOut" })}

@@ -2065,7 +2065,7 @@ function ConversationTimelineImpl({
                       //
                       // 圆钮采用自己的居中定位；`pointer-events-auto` 保留：
                       // 它是"按钮点得动"唯一可断言的契约。
-                      className="pointer-events-auto absolute bottom-full start-1/2 z-30 mb-2 -translate-x-1/2 shadow-sm"
+                      className="pointer-events-auto absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 shadow-sm"
                       label={intl.formatMessage({ id: "chat.scrollToBottom" })}
                       onClick={handleBackToBottom}
                     />
@@ -2079,7 +2079,7 @@ function ConversationTimelineImpl({
       </div>
       {backToBottomVisible && !bottomDock ? (
         <ConversationBackToBottomButton
-          className="absolute bottom-3 start-1/2 -translate-x-1/2 shadow-sm"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-sm"
           label={intl.formatMessage({ id: "chat.scrollToBottom" })}
           onClick={handleBackToBottom}
         />

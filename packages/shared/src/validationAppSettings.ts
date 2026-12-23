@@ -486,6 +486,8 @@ const appSettingsObjectSchema = z.object({
   // 缺省 Off 不覆盖用户已保存的 Auto/Local；旧设置缺字段即 Off。
   toolSearchMode: appToolSearchModeSchema.default("off"),
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
+  /** 已看过的欢迎页版本（WELCOME_VERSION）；缺席或不同 = 下次启动展示一次。 */
+  welcomeSeenVersion: z.string().max(64).optional(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).default([]),
@@ -598,6 +600,8 @@ export const appSettingsPatchSchema = z.object({
       "other",
     ])
     .nullish(),
+  /** 已看过的欢迎页版本（WELCOME_VERSION）；缺席或不同 = 下次启动展示一次。 */
+  welcomeSeenVersion: z.string().max(64).optional(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().optional(),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).optional(),

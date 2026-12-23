@@ -19,6 +19,8 @@ import { join, resolve } from "node:path";
 import { execSync, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 
+import { walkWelcomeFlow } from "../lib/welcome-flow.mjs";
+
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require("playwright-core");
 
@@ -80,6 +82,7 @@ const refreshStatus = () => page.evaluate(() => window.dispatchEvent(new Event("
 
 try {
   // 1. signed out
+  await walkWelcomeFlow(page, { shot });
   const signedOut = page.locator('[data-testid="deepcode-account-signed-out"]');
   await signedOut.waitFor({ timeout: 120_000 });
   await shot("01-signed-out");

@@ -38,7 +38,9 @@ const REPLACEMENTS = [
   [/(^|[\s"'`])rounded-r\b/g, "$1rounded-e"],
   [/(^|[\s"'`])rounded-l-([a-z0-9[\]./-]+)/g, "$1rounded-s-$2"],
   [/(^|[\s"'`])rounded-r-([a-z0-9[\]./-]+)/g, "$1rounded-e-$2"],
-  [/(^|[\s"'`])left-([a-z0-9[\]./-]+)/g, "$1start-$2"],
+  // 居中（left-1/2 + -translate-x-1/2）必须保持物理方向：translate 不随 RTL 翻转，
+  // 改成 start-1/2 后阿拉伯语界面的对话框会向左偏出窗口。
+  [/(^|[\s"'`])left-(?!1\/2|\[50%\])([a-z0-9[\]./-]+)/g, "$1start-$2"],
   [/(^|[\s"'`])right-([a-z0-9[\]./-]+)/g, "$1end-$2"],
   // space-x/y 是物理方向偶联，逻辑等价是 gap
   [/(^|[\s"'`])space-x-([a-z0-9[\]./-]+)/g, "$1gap-$2"],
