@@ -488,6 +488,7 @@ const appSettingsObjectSchema = z.object({
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
   /** 已看过的欢迎页版本（WELCOME_VERSION）；缺席或不同 = 下次启动展示一次。 */
   welcomeSeenVersion: z.string().max(64).optional(),
+  whatsNewSeenVersion: z.string().max(64).optional(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).default([]),
@@ -602,6 +603,7 @@ export const appSettingsPatchSchema = z.object({
     .nullish(),
   /** 已看过的欢迎页版本（WELCOME_VERSION）；缺席或不同 = 下次启动展示一次。 */
   welcomeSeenVersion: z.string().max(64).optional(),
+  whatsNewSeenVersion: z.string().max(64).optional(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().optional(),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).optional(),

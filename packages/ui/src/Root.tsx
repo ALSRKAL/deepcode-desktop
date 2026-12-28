@@ -50,6 +50,7 @@ import { RootWorkspaceContent } from "@/root/RootWorkspaceContent.js";
 import { resolveRootWorkspaceShellTarget } from "@/root/rootWorkspaceShellTarget.js";
 import { OccupationOnboarding } from "@/onboarding/OccupationOnboarding.js";
 import { OnboardingDialog } from "@/onboarding/OnboardingDialog.js";
+import { WhatsNewDialog } from "@/whats-new/WhatsNewDialog.js";
 import { WelcomeFlow } from "@/onboarding/WelcomeFlow.js";
 import { useRemoteWorkspaceHistory } from "@/root/useRemoteWorkspaceHistory.js";
 import { useRemoteWorkspaceTabLifecycle } from "@/root/useRemoteWorkspaceTabLifecycle.js";
@@ -807,6 +808,7 @@ function RootInner({
         {rootModelSelectionErrorNode}
         {remoteConnectionDialog}
         {directoryBrowserDialog}
+        <WhatsNewDialog enabled={Boolean(isDesktop)} />
         <WelcomeFlow
           enabled={Boolean(isDesktop)}
           showWindowControls={Boolean(isDesktop && !isMacDesktop)}

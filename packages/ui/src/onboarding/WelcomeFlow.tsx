@@ -28,6 +28,7 @@ import {
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { useSubscriptionStore } from "@/store/subscriptionStore.js";
 import { useDeepCodeAuthState } from "@/subscription/DeepCodeAccount.js";
+import { WHATS_NEW_VERSION } from "@/whats-new/whatsNewState.js";
 import "@/onboarding/welcomeFlow.css";
 
 const FACTS = [
@@ -75,7 +76,11 @@ export function WelcomeFlow({
 
   const finish = useCallback(() => {
     setDismissed(true);
-    void update({ welcomeSeenVersion: WELCOME_VERSION }).catch((cause: unknown) => {
+    // 新用户从欢迎页开始，不需要再看一遍更新介绍。
+    void update({
+      welcomeSeenVersion: WELCOME_VERSION,
+      whatsNewSeenVersion: WHATS_NEW_VERSION,
+    }).catch((cause: unknown) => {
       logger.warn("[welcome-flow] 保存已读版本失败", { error: String(cause) });
     });
   }, [update]);

@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useWelcomeOpen } from "@/onboarding/welcomeFlowState.js";
+import { useWhatsNewOpen } from "@/whats-new/whatsNewState.js";
 import {
   severityOfInput,
   useSubscriptionStore,
@@ -165,8 +166,8 @@ export function SubscriptionLockModal() {
   const platform = usePlatform();
   const { store } = useSubscriptionViewState();
   const lock = store.lock;
-  const welcomeOpen = useWelcomeOpen();
-  if (!lock || store.status === "signed_out" || welcomeOpen) return null;
+  const introOpen = [useWelcomeOpen(), useWhatsNewOpen()].some(Boolean);
+  if (!lock || store.status === "signed_out" || introOpen) return null;
 
   const copyByReason: Record<string, { title: string; body: string; action: string }> = {
     quota_exhausted: {

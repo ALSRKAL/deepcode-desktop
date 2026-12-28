@@ -354,6 +354,8 @@ export interface AppSettings {
     | null;
   /** 已看过的欢迎页版本；与当前版本不同则启动时展示一次。 */
   welcomeSeenVersion?: string;
+  /** 已看过的更新介绍版本（WHATS_NEW_VERSION）。 */
+  whatsNewSeenVersion?: string;
   proactiveSuggestionsEnabled?: boolean;
   /** 上次关闭时的完整 workspace 会话（含本地与远端 workspace） */
   lastWorkspaceSession?: PersistedWorkspaceSessionEntry[];
