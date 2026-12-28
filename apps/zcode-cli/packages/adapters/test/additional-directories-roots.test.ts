@@ -53,10 +53,10 @@ test("additional directories add skill and command roots once and skip cwd", asy
     additionalDirectories: [shared, shared, main],
   });
   const sharedSkillRoots = skillRoots.filter((root) => root.path.startsWith(shared));
-  assert.equal(sharedSkillRoots.length, 2);
+  assert.equal(sharedSkillRoots.length, 3);
   assert.ok(sharedSkillRoots.every((root) => root.scope === "project"));
   const mainProjectRoots = skillRoots.filter((root) => root.path.startsWith(main));
-  assert.equal(mainProjectRoots.length, 2);
+  assert.equal(mainProjectRoots.length, 3);
 
   const skills = await new NodeSkillAdapter({
     homeDirectory: home,
@@ -71,8 +71,8 @@ test("additional directories add skill and command roots once and skip cwd", asy
     homeDirectory: home,
     additionalDirectories: [shared, shared, main],
   });
-  assert.equal(commandRoots.filter((root) => root.path.startsWith(shared)).length, 2);
-  assert.equal(commandRoots.filter((root) => root.path.startsWith(main)).length, 2);
+  assert.equal(commandRoots.filter((root) => root.path.startsWith(shared)).length, 3);
+  assert.equal(commandRoots.filter((root) => root.path.startsWith(main)).length, 3);
 
   const commands = await new NodeCustomCommandAdapter({
     homeDirectory: home,

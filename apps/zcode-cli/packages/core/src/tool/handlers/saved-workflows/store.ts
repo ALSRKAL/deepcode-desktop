@@ -22,6 +22,7 @@ import { join } from "node:path";
 import {
   SAVED_WORKFLOW_FILE_EXTENSION,
   SAVED_WORKFLOW_GLOBAL_DIR,
+  SAVED_WORKFLOW_LEGACY_DIR,
   SAVED_WORKFLOW_MAX_NAME_CHARS,
   SAVED_WORKFLOW_PROJECT_DIR,
   isValidSavedWorkflowName,
@@ -37,6 +38,8 @@ import { parseSavedWorkflow, serializeSavedWorkflow } from "./frontmatter.js";
 export interface SavedWorkflowRoot {
   scope: SavedWorkflowScope;
   dir: string;
+  /** 改名前的目录，只读兼容。 */
+  legacyDir: string;
 }
 
 /**
@@ -50,16 +53,26 @@ export interface SavedWorkflowRootsOptions {
 /**
  * 本次会话的查找根，**按优先级排列**：`[project, global]`。
  *
- * 项目档落在会话工作目录的 `.zcodium/workflows/`，全局档落在家目录的 `~/.zcodium/workflows/`。
+ * 项目档落在会话工作目录的 `.deepcode/workflows/`，全局档落在家目录的 `~/.deepcode/workflows/`；
+ * 改名前保存在 `.zcodium/workflows/` 的定义仍可读取（`legacyDir`），新目录同名时新目录赢。
  * 所有查找按顺序 first-wins：项目里的那份永远赢过全局那份（同名遮蔽）。
  */
 export function savedWorkflowRoots(
   cwd: string,
   options?: SavedWorkflowRootsOptions,
 ): SavedWorkflowRoot[] {
+  const home = options?.homeDir ?? homedir();
   return [
-    { scope: "project", dir: join(cwd, SAVED_WORKFLOW_PROJECT_DIR) },
-    { scope: "global", dir: join(options?.homeDir ?? homedir(), SAVED_WORKFLOW_GLOBAL_DIR) },
+    {
+      scope: "project",
+      dir: join(cwd, SAVED_WORKFLOW_PROJECT_DIR),
+      legacyDir: join(cwd, SAVED_WORKFLOW_LEGACY_DIR),
+    },
+    {
+      scope: "global",
+      dir: join(home, SAVED_WORKFLOW_GLOBAL_DIR),
+      legacyDir: join(home, SAVED_WORKFLOW_LEGACY_DIR),
+    },
   ];
 }
 
@@ -119,6 +132,14 @@ export function savedWorkflowPath(root: SavedWorkflowRoot, name: string): string
   return join(root.dir, savedWorkflowFileName(name));
 }
 
+/** 已有定义的实际位置：先查新目录，再查改名前的目录；都没有时返回新目录的落点。 */
+export function locateSavedWorkflow(root: SavedWorkflowRoot, name: string): string {
+  const path = savedWorkflowPath(root, name);
+  if (fileExists(path)) return path;
+  const legacyPath = join(root.legacyDir, savedWorkflowFileName(name));
+  return fileExists(legacyPath) ? legacyPath : path;
+}
+
 /**
  * 按名字解析一个保存的 workflow。
  *
@@ -148,7 +169,7 @@ export function resolveSavedWorkflow(options: {
       : [savedWorkflowRoot(cwd, scope, { homeDir })];
 
   for (const root of roots) {
-    const path = savedWorkflowPath(root, name);
+    const path = locateSavedWorkflow(root, name);
     let source: string;
     try {
       source = readFileSync(path, "utf8");
@@ -201,7 +222,10 @@ export function listSavedWorkflows(options: {
       ? savedWorkflowRoots(options.cwd, { homeDir: options.homeDir })
       : [savedWorkflowRoot(options.cwd, options.scope, { homeDir: options.homeDir })];
 
-  for (const root of roots) {
+  const directories = roots.flatMap((root) =>
+    [root.dir, root.legacyDir].map((dir) => ({ scope: root.scope, dir })),
+  );
+  for (const root of directories) {
     let fileNames: string[];
     try {
       fileNames = readdirSync(root.dir);
@@ -290,7 +314,7 @@ export function savedWorkflowExists(options: {
   const root = savedWorkflowRoot(options.cwd, options.scope ?? "project", {
     homeDir: options.homeDir,
   });
-  return fileExists(savedWorkflowPath(root, options.name));
+  return fileExists(locateSavedWorkflow(root, options.name));
 }
 
 /**
@@ -308,7 +332,7 @@ export function findSavedWorkflowShadowing(options: {
   if (!isValidSavedWorkflowName(options.name)) return undefined;
   const otherScope: SavedWorkflowScope = options.scope === "project" ? "global" : "project";
   const otherRoot = savedWorkflowRoot(options.cwd, otherScope, { homeDir: options.homeDir });
-  if (!fileExists(savedWorkflowPath(otherRoot, options.name))) return undefined;
+  if (!fileExists(locateSavedWorkflow(otherRoot, options.name))) return undefined;
   return options.scope === "project" ? "hides_global" : "hidden_by_project";
 }
 
@@ -347,11 +371,11 @@ export function moveSavedWorkflow(options: {
 
   const fromRoot = savedWorkflowRoot(cwd, "global", { homeDir });
   const toRoot = savedWorkflowRoot(cwd, "project", { homeDir });
-  const fromPath = savedWorkflowPath(fromRoot, name);
+  const fromPath = locateSavedWorkflow(fromRoot, name);
   const toPath = savedWorkflowPath(toRoot, name);
 
   if (!fileExists(fromPath)) return { ok: false, reason: "not_found" };
-  if (fileExists(toPath)) return { ok: false, reason: "target_exists", path: toPath };
+  if (fileExists(locateSavedWorkflow(toRoot, name))) return { ok: false, reason: "target_exists", path: toPath };
 
   try {
     mkdirSync(toRoot.dir, { recursive: true });

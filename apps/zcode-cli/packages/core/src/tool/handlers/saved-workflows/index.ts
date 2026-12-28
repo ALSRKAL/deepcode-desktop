@@ -13,6 +13,7 @@ export {
 export {
   findSavedWorkflowShadowing,
   listSavedWorkflows,
+  locateSavedWorkflow,
   moveSavedWorkflow,
   resolveSavedWorkflow,
   saveSavedWorkflow,

@@ -34,7 +34,7 @@ write and must not reach the model while they are off.
   "always allow": the choice is saved in Settings by the act itself.
 - Main agent only. Not in remote workspaces, where the switch belongs to another computer.
 - Turning a tool on does not approve what it does: each site and each app is still asked about.
-- The user's answer wins over a project that switches the tool off. When a stronger setting (environment
+- The user's answer wins over a project that switches the tool off: the project's switch is turned on too. When a stronger setting (environment
   or command line) keeps it off, or it cannot start in this chat, the result says so. It never claims a
   tool that is not there.
 - The reason is the model's text: it is shown as text only and is not logged.

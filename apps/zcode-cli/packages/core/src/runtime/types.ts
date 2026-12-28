@@ -70,6 +70,7 @@ import type {
   ExecutionShellSelection,
   AutomationPort,
   ToolSwitchPort,
+  ExtensionPort,
   FileSystemPort,
   HttpClientPort,
   ImageProcessorPort,
@@ -374,6 +375,8 @@ export interface AgentRuntimeDeps {
   automationPort?: AutomationPort;
   /** 存在时，主会话可以请用户打开一个被关闭的内置工具；不传给子 runtime。 */
   toolSwitchPort?: ToolSwitchPort;
+  /** 存在时，主会话可以请用户添加技能或 MCP server；不传给子 runtime。 */
+  extensionPort?: ExtensionPort;
   contextSourcePort?: ContextSourcePort;
   eventSink?: SessionEventSink;
   logger?: Logger;

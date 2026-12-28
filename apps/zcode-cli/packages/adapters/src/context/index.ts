@@ -20,6 +20,7 @@ import type {
   UserInstructionsOptions,
 } from "@zcode/contracts";
 import { resolveGitSnapshot } from "./git-snapshot.js";
+import { ZCODE_EXTENSION_DIR_NAMES } from "@zcode/shared";
 
 const DEFAULT_PRIORITY_FILES = ["AGENTS.md"];
 const DEFAULT_MAX_BYTES = 100 * 1024;
@@ -234,9 +235,11 @@ async function findDefaultUserInstructionFile(
     return undefined;
   }
 
-  const filePath = join(resolveUserHomeDir(env), ".zcodium", "AGENTS.md");
-  if (await isFile(filePath)) {
-    return { filePath, fileName: "AGENTS.md" };
+  for (const directory of ZCODE_EXTENSION_DIR_NAMES) {
+    const filePath = join(resolveUserHomeDir(env), directory, "AGENTS.md");
+    if (await isFile(filePath)) {
+      return { filePath, fileName: "AGENTS.md" };
+    }
   }
 
   return undefined;

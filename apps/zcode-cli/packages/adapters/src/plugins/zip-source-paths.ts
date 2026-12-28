@@ -3,6 +3,7 @@ import type * as yauzl from "yauzl";
 import { directoryExists, fileExists } from "./helpers.js";
 import { join } from "node:path";
 import { ZIP_DENIED_HEADERS } from "./zip-source-core.js";
+import { ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME, ZCODE_PLUGIN_MANIFEST_DIR_NAME } from "@zcode/shared";
 
 type ZipEntryKind = "directory" | "file";
 
@@ -47,7 +48,8 @@ export function resolveZipRoot(input: {
 
 function hasPluginManifest(rootPath: string): boolean {
   return (
-    fileExists(join(rootPath, ".zcodium-plugin", "plugin.json")) ||
+    fileExists(join(rootPath, ZCODE_PLUGIN_MANIFEST_DIR_NAME, "plugin.json")) ||
+    fileExists(join(rootPath, ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME, "plugin.json")) ||
     fileExists(join(rootPath, ".claude-plugin", "plugin.json")) ||
     fileExists(join(rootPath, ".codex-plugin", "plugin.json"))
   );

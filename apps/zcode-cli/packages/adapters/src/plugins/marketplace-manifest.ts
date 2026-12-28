@@ -17,6 +17,7 @@ import {
   PLUGIN_NAME_PATTERN,
   PluginMarketplaceEntry,
   PluginMarketplaceManifest,
+  ZCODE_LEGACY_MANIFEST_PATH,
   ZCODE_MANIFEST_PATH,
   getPluginCacheDir,
   createManifestFromMarketplaceEntry,
@@ -316,7 +317,12 @@ export function findMarketplaceManifestPath(
 }
 
 export function findPluginManifestPath(rootPath: string): string | null {
-  for (const candidate of [ZCODE_MANIFEST_PATH, CLAUDE_MANIFEST_PATH, CODEX_MANIFEST_PATH]) {
+  for (const candidate of [
+    ZCODE_MANIFEST_PATH,
+    ZCODE_LEGACY_MANIFEST_PATH,
+    CLAUDE_MANIFEST_PATH,
+    CODEX_MANIFEST_PATH,
+  ]) {
     const path = join(rootPath, candidate);
     if (fileExists(path)) return path;
   }

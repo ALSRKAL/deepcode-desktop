@@ -8,6 +8,7 @@ import {
 } from "@zcode/core";
 import type { Logger, PluginMetadata } from "@zcode/contracts";
 import {
+  ZCODE_EXTENSION_DIR_NAMES,
   createAgentStateId,
   createPluginAgentStateId,
   parsePluginSubagentModelSelectionOverrides,
@@ -53,18 +54,23 @@ export async function loadZCodeAgentProfiles(
   await migrateSubagentStateFile(join(input.storageRoot, "v2", "agents-state.json"));
   const roots: Array<{ path: string; source: "user" | "project"; namespace?: string }> = [
     { path: join(input.storageRoot, "agents"), source: "user" as const },
-    { path: join(input.workingDirectory, ".zcodium", "agents"), source: "project" as const },
+    ...ZCODE_EXTENSION_DIR_NAMES.map((name) => ({
+      path: join(input.workingDirectory, name, "agents"),
+      source: "project" as const,
+    })),
   ];
   // 附加目录显式加入发现范围；命名空间防同名覆盖，仍按 project scope 安全检查。
   for (const directory of new Set(
     (input.additionalDirectories ?? []).map((path) => resolve(path)),
   )) {
     if (directory === resolve(input.workingDirectory)) continue;
-    roots.push({
-      path: join(directory, ".zcodium", "agents"),
-      source: "project",
-      namespace: basename(directory),
-    });
+    for (const name of ZCODE_EXTENSION_DIR_NAMES) {
+      roots.push({
+        path: join(directory, name, "agents"),
+        source: "project",
+        namespace: basename(directory),
+      });
+    }
   }
   const diagnostics: AgentProfileParseDiagnostic[] = [];
   for (const failure of migration.failures) {

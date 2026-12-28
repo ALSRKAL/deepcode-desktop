@@ -1,3 +1,5 @@
+import { TOOL_SEARCH_NAME } from "@zcode/contracts";
+import { ADD_EXTENSION_TOOL_NAME, TURN_ON_TOOL_NAME } from "@zcode/shared";
 import { BROWSER_TOOL_NAME } from "@zcode/shared/browser-tool";
 import { COMPUTER_TOOL_NAME } from "@zcode/shared/computer-tool";
 import type { ContextBuilderConfig, ContextSection } from "./types.js";
@@ -66,6 +68,40 @@ const COMPUTER_GUIDANCE = [
   "  - In your final message, say what you did in the app and what it showed.",
 ] as const;
 
+/** 怎样为一件事选对工具；每一行只在对应的工具存在时出现。 */
+function toolChoiceGuidance(tools: ReadonlySet<string>, hasSkills: boolean): string[] {
+  const lines: string[] = [];
+  if (tools.has("Skill") && hasSkills) {
+    lines.push(
+      "  - Compare the request with the skill list, whatever language the user writes in. When a skill fits, load it before you start and follow it; load a second one if the task has two parts. Skip skills for a quick question or a small edit you already know how to do.",
+    );
+  }
+  if (tools.has(TOOL_SEARCH_NAME)) {
+    lines.push(
+      `  - Some tools are not listed until you look for them. Before you decide that you have no tool for a job, search with ${TOOL_SEARCH_NAME} for what the job needs.`,
+    );
+  }
+  if (tools.has(TURN_ON_TOOL_NAME)) {
+    lines.push(
+      `  - A built-in tool that is switched off may be the right one: offer it with ${TURN_ON_TOOL_NAME}.`,
+    );
+  }
+  if (tools.has(ADD_EXTENSION_TOOL_NAME)) {
+    lines.push(
+      `  - If nothing here does the job well and an add-on would, find one on the web and offer it with ${ADD_EXTENSION_TOOL_NAME}. If the user says no, or wants to do it alone, explain the steps simply and give the exact text to copy.`,
+    );
+  }
+  if (lines.length === 0) return [];
+  return [
+    "- Choose the best way to do the task before you start:",
+    // 提示在 MCP 连接完成前就固定，不能等看到 `mcp__` 工具后再写这一行。
+    "  - Tools named `mcp__<service>__<tool>` belong to services the user connected. When the request is about such a service, use its tools instead of guessing or asking the user to copy things over.",
+    ...lines,
+    "  - Many tasks need only files and commands: then use those. When a tool fails, read the error and correct the call or take another way; do not repeat the same call.",
+    "  - Do not answer only that something cannot be done. Say what is missing and the simplest way to get it.",
+  ];
+}
+
 export function buildSessionGuidanceSection(toolNames: readonly string[], hasSkills = false): ContextSection | null {
   const tools = new Set(toolNames);
   const lines = ["# Session-specific guidance"];
@@ -89,6 +125,8 @@ export function buildSessionGuidanceSection(toolNames: readonly string[], hasSki
   // if (tools.has("AskUserQuestion")) {
   //   lines.push("- Use AskUserQuestion when you need a bounded clarification before proceeding.");
   // }
+
+  lines.push(...toolChoiceGuidance(tools, hasSkills));
 
   if (tools.has(BROWSER_TOOL_NAME)) {
     lines.push(...BROWSER_GUIDANCE);

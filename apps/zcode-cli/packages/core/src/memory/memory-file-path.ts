@@ -15,6 +15,7 @@ const SENSITIVE_MEMORY_PATH_SEGMENTS = new Set([
   "objects",
   "refs",
   ".zcodium",
+  ".deepcode",
   "skills",
   "commands",
   "agents",

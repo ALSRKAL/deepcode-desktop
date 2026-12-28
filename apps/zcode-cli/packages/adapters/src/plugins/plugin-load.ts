@@ -4,8 +4,12 @@ import type { PluginDiagnostic, PluginManifest } from "@zcode/contracts";
 import { directoryExists, fileExists, isRecord, throwIfAborted } from "./helpers.js";
 import type { LoadedPlugin, PluginAbortOptions, PluginCandidate } from "./types.js";
 import { loadBundledOfficialPluginRootsSync } from "./official-marketplace.js";
+import { ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME, ZCODE_PLUGIN_MANIFEST_DIR_NAME } from "@zcode/shared";
 
-const ZCODE_MANIFEST_PATH = join(".zcodium-plugin", "plugin.json");
+const ZCODE_MANIFEST_PATHS = [
+  join(ZCODE_PLUGIN_MANIFEST_DIR_NAME, "plugin.json"),
+  join(ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME, "plugin.json"),
+];
 const CLAUDE_MANIFEST_PATH = join(".claude-plugin", "plugin.json");
 const CODEX_MANIFEST_PATH = join(".codex-plugin", "plugin.json");
 const DEFAULT_VERSION = "0.0.0";
@@ -56,9 +60,9 @@ export function loadPlugin(
 }
 
 function findManifest(rootPath: string): string | null {
-  const zcodePath = join(rootPath, ZCODE_MANIFEST_PATH);
-  if (fileExists(zcodePath)) {
-    return zcodePath;
+  for (const candidate of ZCODE_MANIFEST_PATHS) {
+    const zcodePath = join(rootPath, candidate);
+    if (fileExists(zcodePath)) return zcodePath;
   }
 
   // 兼容不同 manifest 目录约定，发现阶段按稳定优先级回退。

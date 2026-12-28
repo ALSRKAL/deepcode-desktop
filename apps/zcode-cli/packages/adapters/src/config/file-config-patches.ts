@@ -1,4 +1,4 @@
-import type { UiLocale } from "@zcode/contracts";
+import type { McpServerConfig, UiLocale } from "@zcode/contracts";
 import { canonicalizePluginId, pluginIdAliases } from "./schema.js";
 import { isRecord } from "./json-record.js";
 
@@ -113,4 +113,26 @@ export function patchPluginRemoved(
     removedEnabled,
     removedOptions,
   };
+}
+
+/** 返回 undefined 表示同名 server 已存在；绝不覆盖用户原有的配置。 */
+export function patchMcpServerAdded(
+  parsed: Record<string, unknown>,
+  name: string,
+  server: McpServerConfig,
+): Record<string, unknown> | undefined {
+  const mcp = isRecord(parsed.mcp) ? parsed.mcp : {};
+  const servers = isRecord(mcp.servers) ? mcp.servers : {};
+  if (Object.hasOwn(servers, name)) return undefined;
+  return { ...parsed, mcp: { ...mcp, servers: { ...servers, [name]: server } } };
+}
+
+export function patchMcpServerRemoved(
+  parsed: Record<string, unknown>,
+  name: string,
+): Record<string, unknown> | undefined {
+  if (!isRecord(parsed.mcp) || !isRecord(parsed.mcp.servers)) return undefined;
+  if (!Object.hasOwn(parsed.mcp.servers, name)) return undefined;
+  const { [name]: _removed, ...servers } = parsed.mcp.servers;
+  return { ...parsed, mcp: { ...parsed.mcp, servers } };
 }

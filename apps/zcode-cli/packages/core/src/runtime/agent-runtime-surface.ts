@@ -421,5 +421,9 @@ export interface AgentRuntimeSurface {
   applySessionTools(
     update: import("./methods/tool-switch.js").SessionToolUpdate,
     traceContext: TraceContext,
-  ): Promise<{ connected: boolean; toolNames: string[] }>;
+  ): Promise<{
+    connected: boolean;
+    toolNames: string[];
+    failures: readonly import("@zcode/contracts").McpServerStatus[];
+  }>;
 }

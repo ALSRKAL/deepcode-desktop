@@ -51,6 +51,8 @@ import { WorkflowPermissionBlock } from "@/WorkflowPermissionBlock.js";
 import { SaveWorkflowPermissionBlock } from "@/SaveWorkflowPermissionBlock.js";
 import { TurnOnToolPermissionBlock } from "@/TurnOnToolPermissionBlock.js";
 import { readTurnOnToolRequest } from "@/lib/turnOnTool.js";
+import { AddExtensionPermissionBlock } from "@/AddExtensionPermissionBlock.js";
+import { readAddExtensionRequest } from "@/lib/addExtension.js";
 import { isSaveWorkflowToolCall } from "@/lib/workflowToolNames.js";
 import { useZCodeStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
@@ -560,6 +562,16 @@ export function PermissionDialog({
     [request.options, toolCall],
   );
   const turnOnTool = useMemo(() => readTurnOnToolRequest(toolCall), [toolCall]);
+  // 带 command 的请求会让 toolCall.input 退化成一段命令文本，丢掉名称、来源和原因；
+  // 这里必须读原始入参，否则用户看到的是普通终端命令确认窗。
+  const addExtension = useMemo(
+    () =>
+      readAddExtensionRequest({
+        kind: request.kind,
+        input: readRawToolCallInput(request.raw) ?? request.raw,
+      }),
+    [request],
+  );
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [feedback, setFeedback] = useState("");
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -774,6 +786,7 @@ export function PermissionDialog({
             !shouldUseSaveWorkflowBlock &&
             !browserPermission &&
             !turnOnTool &&
+            !addExtension &&
             displayReason ? (
               <p className="text-ui-base leading-5 text-foreground">{displayReason}</p>
             ) : null}
@@ -793,6 +806,8 @@ export function PermissionDialog({
             ) : shouldUseSaveWorkflowBlock ? (
               // 同上：保存 gate 的问句（保存 / 覆盖两句）由块自己给出，不复用协议 reason。
               <SaveWorkflowPermissionBlock request={request} />
+            ) : addExtension ? (
+              <AddExtensionPermissionBlock request={addExtension} />
             ) : turnOnTool ? (
               <TurnOnToolPermissionBlock request={turnOnTool} />
             ) : browserPermission ? (
@@ -837,10 +852,9 @@ export function PermissionDialog({
                 const preferOptionName = shouldPreferPermissionOptionName(option);
                 const browserSite = readBrowserPermissionSite(option);
                 const computerApp = readComputerPermissionApp(option);
-                const turnOnOption = turnOnTool
-                  ? option === denyOption
-                    ? "chat.turnOnTool.notNow"
-                    : "chat.turnOnTool.allow"
+                const offer = turnOnTool ? "turnOnTool" : addExtension ? "addExtension" : null;
+                const turnOnOption = offer
+                  ? `chat.${offer}.${option === denyOption ? "notNow" : "allow"}`
                   : null;
                 const label = turnOnOption
                   ? intl.formatMessage({ id: turnOnOption })

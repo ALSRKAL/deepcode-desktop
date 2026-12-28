@@ -7,6 +7,7 @@ import {
   type WorkspaceHookSourceInput,
 } from "@zcode/shared/workspace-hook-discovery";
 import { loadFileConfig, type LoadedConfig } from "./file-config.adapter.js";
+import { ZCODE_WORKSPACE_CONFIG_DIR_NAME } from "@zcode/shared";
 
 const CURRENT_DIRECTORY = ".";
 
@@ -116,7 +117,7 @@ export function summarizeProjectConfigs(files: ProjectConfigFile[]): ProjectConf
 
 function getProjectConfigBaseDir(path: string): string {
   const configDirectory = dirname(path);
-  return basename(configDirectory) === ".zcodium" ? dirname(configDirectory) : configDirectory;
+  return basename(configDirectory) === ZCODE_WORKSPACE_CONFIG_DIR_NAME ? dirname(configDirectory) : configDirectory;
 }
 
 function normalizeProjectConfig(config: RuntimeConfigPatch, baseDir: string): RuntimeConfigPatch {

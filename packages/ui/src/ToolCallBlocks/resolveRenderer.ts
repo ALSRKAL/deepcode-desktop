@@ -51,7 +51,9 @@ import { SwitchModeToolCallBlock } from "@/ToolCallBlocks/renderers/switch-mode.
 import { TaskOutputToolCallBlock } from "@/ToolCallBlocks/renderers/task-output.js";
 import { TaskStopToolCallBlock } from "@/ToolCallBlocks/renderers/task-stop.js";
 import { TodoToolCallBlock } from "@/ToolCallBlocks/renderers/todo.js";
+import { isAddExtensionCall } from "@/lib/addExtension.js";
 import { isTurnOnToolCall } from "@/lib/turnOnTool.js";
+import { AddExtensionCallBlock } from "@/ToolCallBlocks/renderers/add-extension.js";
 import { TurnOnToolCallBlock } from "@/ToolCallBlocks/renderers/turn-on-tool.js";
 import { AskQuestionToolCallBlock } from "@/ToolCallBlocks/renderers/ask-question.js";
 import { resolveToolCallIdentity } from "@/lib/toolIdentity.js";
@@ -84,6 +86,9 @@ export function resolveToolCallRenderer(context: ToolCallBlockRenderContext) {
     return ListSavedWorkflowsToolCallBlock;
   }
 
+  if (isAddExtensionCall(context.toolCallNode.toolCall)) {
+    return AddExtensionCallBlock;
+  }
   if (isTurnOnToolCall(context.toolCallNode.toolCall)) {
     return TurnOnToolCallBlock;
   }

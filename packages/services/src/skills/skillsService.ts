@@ -27,6 +27,7 @@ import type {
 } from "@zcode/shared";
 import {
   DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
+  ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME,
   ZCODE_PLUGIN_MANIFEST_DIR_NAME,
   ZCODE_USER_DATA_DIR_NAME,
   ZCODE_WORKSPACE_CONFIG_DIR_NAME,
@@ -754,6 +755,7 @@ async function readPluginManifest(rootPath: string): Promise<PluginManifestSumma
 async function findPluginManifestPath(rootPath: string): Promise<string | null> {
   for (const manifestPath of [
     join(rootPath, ZCODE_PLUGIN_MANIFEST_PATH),
+    join(rootPath, ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME, "plugin.json"),
     join(rootPath, CLAUDE_PLUGIN_MANIFEST_PATH),
     join(rootPath, CODEX_PLUGIN_MANIFEST_PATH),
   ]) {

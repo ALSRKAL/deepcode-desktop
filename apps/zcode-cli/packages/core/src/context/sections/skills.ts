@@ -7,7 +7,7 @@ import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
 const DEFAULT_SKILL_METADATA_BUDGET = 20_000;
-const MAX_DESCRIPTION_CHARS = 250;
+const DESCRIPTION_CHAR_STEPS = [250, 160, 90] as const;
 
 interface SkillsSectionOptions {
   outcome: SkillLoadOutcome;
@@ -45,10 +45,13 @@ function buildSkillsContent(skills: SkillMetadata[], budget: number): string {
   const sortedSkills = [...skills].sort((a, b) =>
     skillDisplayName(a).localeCompare(skillDisplayName(b)),
   );
-  const skillLines = sortedSkills.map((skill) => formatSkillLine(skill, MAX_DESCRIPTION_CHARS));
-  const full = [...lines, ...skillLines].join("\n");
-  if (full.length <= budget) {
-    return full;
+  // 超出预算时先统一缩短说明：只剩名字时模型无法判断该用哪一个技能。
+  for (const maxDescriptionChars of DESCRIPTION_CHAR_STEPS) {
+    const full = [
+      ...lines,
+      ...sortedSkills.map((skill) => formatSkillLine(skill, maxDescriptionChars)),
+    ].join("\n");
+    if (full.length <= budget) return full;
   }
 
   const namesOnly = sortedSkills.map(

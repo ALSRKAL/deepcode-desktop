@@ -2,12 +2,12 @@ import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { SkillRoot, SkillSource } from "@zcode/contracts";
+import { ZCODE_EXTENSION_DIR_NAMES } from "@zcode/shared";
 
 const GIT_MARKER = ".git";
 const HOME_PREFIX = "~/";
 const PRIORITY_STEP = 10;
 const SKILLS_DIR = "skills";
-const ZCODE_DIR = ".zcodium";
 const AGENTS_DIR = ".agents";
 
 export interface SkillRootResolutionOptions {
@@ -110,10 +110,12 @@ function skillRootsForBase(
   scope: SkillRoot["scope"],
   nextPriority: () => number,
 ): SkillRoot[] {
-  // 合并而不是 fallback：用户可能同时安装原生 `.zcodium` skill 和兼容 `.agents` skill。
-  // 同一级别仍保持 `.zcodium` 优先，后续同名按 root 顺序解析。
+  // 合并而不是 fallback：原生目录与兼容目录可能同时有内容；同名时按 root 顺序先到先赢。
+  // 根因：设置页写 `.deepcode`，这里只读 `.zcodium`，用户添加的内容从未生效。
   return [
-    root(join(baseDirectory, ZCODE_DIR, SKILLS_DIR), scope, "zcode", nextPriority()),
+    ...ZCODE_EXTENSION_DIR_NAMES.map((name) =>
+      root(join(baseDirectory, name, SKILLS_DIR), scope, "zcode", nextPriority()),
+    ),
     root(join(baseDirectory, AGENTS_DIR, SKILLS_DIR), scope, "agents", nextPriority()),
   ];
 }

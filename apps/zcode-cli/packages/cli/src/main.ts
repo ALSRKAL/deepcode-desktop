@@ -62,6 +62,13 @@ async function main(): Promise<void> {
       return;
     }
     if (!argv.includes("--prepare-storage")) {
+      const { importLegacyUserConfigOnce } = await import("@zcode/adapters/config");
+      // 旧配置损坏或目录只读时不能挡住启动；下次启动会再试。
+      await importLegacyUserConfigOnce().catch((error: unknown) => {
+        stderr.write(
+          `${JSON.stringify(safeLogArgs(["Legacy user config import failed", error]))}\n`,
+        );
+      });
       const { prepareCliProviderRuntimeEnv } = await import("./provider-runtime-env.js");
       Object.assign(
         process.env,

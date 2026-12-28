@@ -13,6 +13,7 @@ import {
   writeWorkspaceHookConfiguredToggle,
 } from "@zcode/shared/workspace-hook-mutation";
 import type { WorkspaceHookReviewMutationPort } from "./workspace-hook-review-controller.js";
+import { ZCODE_WORKSPACE_CONFIG_DIR_NAME } from "@zcode/shared";
 
 interface WorkspaceHookReviewMutationPortOptions {
   workingDirectory: string;
@@ -27,7 +28,11 @@ export function createWorkspaceHookReviewMutationPort(
   options: WorkspaceHookReviewMutationPortOptions,
 ): WorkspaceHookReviewMutationPort {
   const workingDirectory = resolve(options.workingDirectory);
-  const editableConfigPath = resolve(workingDirectory, ".zcodium", "config.json");
+  const editableConfigPath = resolve(
+    workingDirectory,
+    ZCODE_WORKSPACE_CONFIG_DIR_NAME,
+    "config.json",
+  );
   const lockKey = editableConfigPath;
 
   return {

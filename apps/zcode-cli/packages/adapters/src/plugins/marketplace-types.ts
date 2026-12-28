@@ -10,6 +10,7 @@ import {
 import type { PluginComponentGroup } from "./plugin-components.js";
 import { sanitizePluginId } from "./helpers.js";
 import { applyNetworkEgressEnv } from "../network/subprocess-env.js";
+import { ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME, ZCODE_PLUGIN_MANIFEST_DIR_NAME } from "@zcode/shared";
 
 export const KNOWN_MARKETPLACES_FILE = "known_marketplaces.json";
 export const INSTALLED_PLUGINS_FILE = "installed_plugins.json";
@@ -18,7 +19,11 @@ export const MARKETPLACE_JSON_MAX_BYTES = 10 * 1024 * 1024;
 export const MARKETPLACE_JSON_MAX_REDIRECTS = 5;
 export const MARKETPLACE_JSON_TIMEOUT_MS = 180_000;
 export const CLAUDE_MARKETPLACE_FILE = join(".claude-plugin", "marketplace.json");
-export const ZCODE_MANIFEST_PATH = join(".zcodium-plugin", "plugin.json");
+export const ZCODE_MANIFEST_PATH = join(ZCODE_PLUGIN_MANIFEST_DIR_NAME, "plugin.json");
+export const ZCODE_LEGACY_MANIFEST_PATH = join(
+  ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME,
+  "plugin.json",
+);
 export const CLAUDE_MANIFEST_PATH = join(".claude-plugin", "plugin.json");
 export const CODEX_MANIFEST_PATH = join(".codex-plugin", "plugin.json");
 export const DEFAULT_VERSION = "0.0.0";

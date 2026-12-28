@@ -1,3 +1,4 @@
+import type { McpServerConfig } from "@zcode/contracts";
 import type { AppDependencies } from "./create-app-dependencies.js";
 import type { RuntimeModelFactory } from "./provider-registry-model-runtime.js";
 import { createInMemorySessionEventStore } from "@zcode/adapters/storage";
@@ -14,6 +15,7 @@ import { getWorkflowConcurrencyGovernor } from "./workflow-concurrency-governor.
 import { createDynamicWorkflowSnippetService } from "./dynamic-workflow-snippet-service.js";
 import { createModelCatalogPort } from "./model-catalog-port.js";
 import { collectDisabledPaths } from "../skill-command-overrides.js";
+import { createExtensionService } from "./extension-service.js";
 import { createToolSwitchService, withToolSwitchAnswers } from "./tool-switch-service.js";
 import { completeAppStartup, markRuntimeConstructed } from "./startup-marks.js";
 
@@ -102,9 +104,23 @@ export function createAppAgentRuntime(input: AppAgentRuntimeInput): AgentRuntime
           ],
         }))
       : undefined;
-  // 远程工作区的开关属于另一台电脑；没有审批通道时没有人能回答，都不提供“打开工具”。
+  // 远程工作区的设置属于另一台电脑；没有审批通道时没有人能回答，都不提供“打开工具”和“添加”。
+  const canChangeTools =
+    options.permissionBroker && mcpPort && runtimeConfig.mcp?.enabled !== false && !remoteWorkspace;
+  const addedServers: Record<string, McpServerConfig> = {};
+  const extensionPort =
+    canChangeTools && !options.skipUserConfig
+      ? createExtensionService({
+          addedServers,
+          configuredMcpServers: input.configuredMcpServers,
+          getSkillPort: () => skillPort,
+          logger,
+          userConfigPath: configResult.sources.user.path,
+          workingDirectory,
+        })
+      : undefined;
   const toolSwitchPort =
-    options.permissionBroker && mcpPort && runtimeConfig.mcp?.enabled !== false && !remoteWorkspace
+    canChangeTools
       ? createToolSwitchService({
           browserAvailable:
             browserControlPort !== undefined && options.nodeReplBrowserBroker !== undefined,
@@ -116,7 +132,17 @@ export function createAppAgentRuntime(input: AppAgentRuntimeInput): AgentRuntime
           logger,
           options,
           pluginOutcome,
-          resolveSessionTools: input.resolveSessionTools,
+          resolveSessionTools: (outcome) => {
+            const tools = input.resolveSessionTools(outcome);
+            return {
+              ...tools,
+              configuredMcpServers: { ...tools.configuredMcpServers, ...addedServers },
+              mcp: tools.mcp && {
+                ...tools.mcp,
+                servers: { ...tools.mcp.servers, ...addedServers },
+              },
+            };
+          },
           skillRoots,
           workingDirectory,
         })
@@ -153,6 +179,7 @@ export function createAppAgentRuntime(input: AppAgentRuntimeInput): AgentRuntime
     modelCatalogPort,
     automationPort: options.automationPort,
     toolSwitchPort,
+    extensionPort,
     appVersion,
     traceContext,
   });

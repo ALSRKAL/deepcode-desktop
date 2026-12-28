@@ -395,6 +395,8 @@ export {
   type SuppressedBuiltinPatchResult,
   type UiLocalePatchResult,
 } from "./file-config.adapter.js";
+export { addMcpServerInFileConfig, removeMcpServerFromFileConfig } from "./mcp-server-config-file.js";
+export { importLegacyUserConfigOnce } from "./legacy-user-config.js";
 export { parseEnvConfig, getToolConcurrencyConfig } from "./env-config.adapter.js";
 export { ZCodeConfigFileSchema, type ZCodeConfigFile } from "./schema.js";
 export { mergeConfigs, createPrioritizedConfig, getScopePriority } from "./config-merger.js";

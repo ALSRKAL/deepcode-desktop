@@ -2,12 +2,12 @@ import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { CustomCommandRoot, CustomCommandSource } from "@zcode/contracts";
+import { ZCODE_EXTENSION_DIR_NAMES } from "@zcode/shared";
 
 const COMMANDS_DIR = "commands";
 const GIT_MARKER = ".git";
 const HOME_PREFIX = "~/";
 const PRIORITY_STEP = 10;
-const ZCODE_DIR = ".zcodium";
 const AGENTS_DIR = ".agents";
 
 export interface CustomCommandRootResolutionOptions {
@@ -110,10 +110,12 @@ function commandRootsForBase(
   scope: CustomCommandRoot["scope"],
   nextPriority: () => number,
 ): CustomCommandRoot[] {
-  // 合并而不是 fallback：兼容 `.agents` 命令和原生 `.zcodium` 命令需要同时可见。
-  // 同一级别 `.zcodium` 先扫描，命令同名时仍按“先到先赢”处理。
+  // 合并而不是 fallback：原生目录与兼容目录可能同时有内容；同名时按 root 顺序先到先赢。
+  // 根因：设置页写 `.deepcode`，这里只读 `.zcodium`，用户添加的内容从未生效。
   return [
-    root(join(baseDirectory, ZCODE_DIR, COMMANDS_DIR), scope, "zcode", nextPriority()),
+    ...ZCODE_EXTENSION_DIR_NAMES.map((name) =>
+      root(join(baseDirectory, name, COMMANDS_DIR), scope, "zcode", nextPriority()),
+    ),
     root(join(baseDirectory, AGENTS_DIR, COMMANDS_DIR), scope, "agents", nextPriority()),
   ];
 }

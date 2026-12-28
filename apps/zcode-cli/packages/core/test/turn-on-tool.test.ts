@@ -123,10 +123,18 @@ function liveSession(status: "connected" | "failed") {
 
 test("a server connected mid-conversation gives its tools to the same conversation", async () => {
   const { runtime, run } = liveSession("connected");
-  assert.deepEqual(await run(), { connected: true, toolNames: [BROWSER_TOOL_NAME] });
+  assert.deepEqual(await run(), {
+    connected: true,
+    toolNames: [BROWSER_TOOL_NAME],
+    failures: [],
+  });
   assert.deepEqual(runtime.config.runtimeFeatures, { browserUse: true });
 });
 
 test("a server that fails to start is reported, not claimed", async () => {
-  assert.deepEqual(await liveSession("failed").run(), { connected: false, toolNames: [] });
+  assert.deepEqual(await liveSession("failed").run(), {
+    connected: false,
+    toolNames: [],
+    failures: [{ status: "failed" }],
+  });
 });

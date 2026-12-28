@@ -31,6 +31,9 @@ export {
   ZCODE_APP_CONFIG_SUBDIR_NAME,
   ZCODE_PLUGIN_MANIFEST_DIR_NAME,
   ZCODE_PLUGIN_MANIFEST_FILE_NAME,
+  ZCODE_AGENT_STORAGE_DIR_NAME,
+  ZCODE_EXTENSION_DIR_NAMES,
+  ZCODE_LEGACY_PLUGIN_MANIFEST_DIR_NAME,
   ZCODE_USER_DATA_DIR_NAME,
   ZCODE_WORKSPACE_CONFIG_DIR_NAME,
   ZCODE_WORKSPACE_CONFIG_FILE_NAME,
@@ -257,6 +260,7 @@ export * from "./assistant-presentation.js";
 export * from "./tool-call-summary.js";
 export * from "./tool-identity.js";
 export * from "./turn-on-tool.js";
+export * from "./add-extension.js";
 export * from "./streaming-tool-input-preview.js";
 export * from "./tool-plan-adapter.js";
 export * from "./permission-request-preview.js";

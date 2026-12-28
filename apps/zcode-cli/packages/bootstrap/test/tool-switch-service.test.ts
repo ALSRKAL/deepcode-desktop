@@ -29,12 +29,12 @@ async function withService(
   try {
     const userConfigPath = join(directory, "user.json");
     const workingDirectory = join(directory, "project");
-    await mkdir(join(workingDirectory, ".zcodium"), { recursive: true });
+    await mkdir(join(workingDirectory, ".deepcode"), { recursive: true });
     const off = options.browserOff ? { "browser-use@zcode-plugins-official": false } : {};
     await writeFile(userConfigPath, JSON.stringify({ plugins: { enabledPlugins: off } }));
     if (options.projectOff) {
       await writeFile(
-        join(workingDirectory, ".zcodium", "config.json"),
+        join(workingDirectory, ".deepcode", "config.json"),
         JSON.stringify({ plugins: { enabledPlugins: { [COMPUTER_USE]: false } } }),
       );
     }
@@ -57,7 +57,7 @@ async function withService(
         ({
           applySessionTools: async (update: (typeof updates)[number]) => {
             updates.push(update);
-            return { connected: options.connected, toolNames: ["mcp__node_repl__computer"] };
+            return { connected: options.connected, toolNames: ["mcp__node_repl__computer"], failures: [] };
           },
         }) as never,
       getSkillPort: () => undefined,

@@ -1,5 +1,10 @@
 import { TURN_ON_TOOL_NAME } from "@zcode/shared";
-import type { McpServerConfig, ToolSwitchPort, TraceContext } from "@zcode/contracts";
+import type {
+  McpServerConfig,
+  McpServerStatus,
+  ToolSwitchPort,
+  TraceContext,
+} from "@zcode/contracts";
 import type { AgentRuntimeInternal } from "../internal.js";
 import type { AgentRuntimeConfig } from "../types.js";
 import { createTurnOnToolEntry } from "../../tool/handlers/turn-on-tool.js";
@@ -42,7 +47,11 @@ export async function applySessionTools(
   this: AgentRuntimeInternal,
   update: SessionToolUpdate,
   traceContext: TraceContext,
-): Promise<{ connected: boolean; toolNames: string[] }> {
+): Promise<{
+  connected: boolean;
+  toolNames: string[];
+  failures: readonly McpServerStatus[];
+}> {
   await this.initializeMcp(traceContext);
   // 注册表里还有只给界面用的工具；告诉模型的只能是它真正看得到的那些。
   const visibleNames = () => this.getTools().map((tool) => tool.name);
@@ -54,9 +63,9 @@ export async function applySessionTools(
     pluginReferenceCatalog: update.pluginReferenceCatalog,
   };
   const servers = Object.entries(update.changedServers);
-  if (servers.length === 0) return { connected: true, toolNames: [] };
+  if (servers.length === 0) return { connected: true, toolNames: [], failures: [] };
   const mcpPort = this.mcpPort;
-  if (!mcpPort) return { connected: false, toolNames: [] };
+  if (!mcpPort) return { connected: false, toolNames: [], failures: [] };
   const statuses = await Promise.all(
     servers.map(([name, config]) =>
       mcpPort.connectServer(name, config, {
@@ -70,8 +79,10 @@ export async function applySessionTools(
   this.mcpToolListRevision = undefined;
   await this.refreshMcpToolsIfChanged(traceContext);
   this.invalidateToolCache();
+  const failures = statuses.filter((status) => status.status !== "connected");
   return {
-    connected: statuses.every((status) => status.status === "connected"),
+    connected: failures.length === 0,
+    failures,
     toolNames: visibleNames().filter((name) => !before.has(name)),
   };
 }

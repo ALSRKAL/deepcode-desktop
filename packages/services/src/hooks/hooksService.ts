@@ -1,4 +1,8 @@
-import { ZCODE_USER_DATA_DIR_NAME, ZCODE_WORKSPACE_CONFIG_DIR_NAME } from "@zcode/shared";
+import {
+  ZCODE_AGENT_STORAGE_DIR_NAME,
+  ZCODE_USER_DATA_DIR_NAME,
+  ZCODE_WORKSPACE_CONFIG_DIR_NAME,
+} from "@zcode/shared";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -168,7 +172,7 @@ async function readPersistentWorkspaceHookTrustDigests(
       : isAbsolute(configured)
         ? resolve(configured)
         : resolve(home, configured)
-    : join(home, ZCODE_USER_DATA_DIR_NAME);
+    : join(home, ZCODE_AGENT_STORAGE_DIR_NAME);
   const trustFilePath = join(storageRoot, "security", "workspace-hook-trust-v1.json");
 
   // 异步读取 + ENOENT 区分：不用 existsSync 预检——同步调用会阻塞服务
