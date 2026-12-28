@@ -19,6 +19,7 @@ export interface OfficePluginConfig {
  */
 export const OFFICE_RUNTIME_OUTPUTS = [
   "dist/server.mjs",
+  "dist/tools.json",
   "dist/ui/assets.json",
   "dist/ui/panel.html",
   // 通知/许可随 dist 一起分发；缺任一项都视为残缺插件。

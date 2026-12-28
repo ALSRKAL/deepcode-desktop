@@ -370,6 +370,9 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
         if (!entry) return false;
         return (await entry.adapter.pingServer?.(serverName, pingOptions)) ?? true;
       },
+      async ensureServerStarted(serverName, startOptions) {
+        await requireEntry(serverName).adapter.ensureServerStarted?.(serverName, startOptions);
+      },
       async status(): Promise<Record<string, McpServerStatus>> {
         return (await snapshot()).statuses;
       },

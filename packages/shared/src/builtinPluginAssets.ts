@@ -43,6 +43,7 @@ export function cuaRuntimeRequiredPaths(platform: string, arch: string): string[
  */
 export const OFFICE_VIEWER_RUNTIME_PATHS = [
   "dist/server.mjs",
+  "dist/tools.json",
   "dist/ui/assets.json",
   "dist/ui/panel.html",
   "dist/THIRD_PARTY_NOTICES.txt",

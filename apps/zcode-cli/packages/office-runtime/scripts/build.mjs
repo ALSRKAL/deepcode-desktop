@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { keepKindLines } from "./kind-filter.mjs";
 import { bundledPackageKeys, writeNotices } from "./licenses.mjs";
+import { listServerTools } from "./list-tools.mjs";
 import { readPluginName } from "./plugin-name.mjs";
 
 // Builds the plugin package in the current directory into its dist/. The package declares its
@@ -280,6 +281,9 @@ const server = await build({
   },
   logOverride: { "direct-eval": "silent" },
 });
+
+// 宿主据此在不启动进程的情况下公布工具；内容取自刚构建出的 server，不能手写。
+await writeFile(join(dist, "tools.json"), JSON.stringify(await listServerTools(target)));
 
 // Licences of everything bundled, plus the pdf.js / react-xlsx data files copied verbatim.
 const serverPackages = bundledPackageKeys([server.metafile]);

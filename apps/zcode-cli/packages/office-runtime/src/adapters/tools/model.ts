@@ -42,7 +42,14 @@ export function registerModelTools(register: Register, anchor: z.ZodString, owne
     {
       description: `Read the content of a document or of one location in it as text: ${READ_FORMS}. Each block is prefixed with its location so you can cite or show it. Long results are paged: call again with the returned cursor.`,
       input: {
-        anchor,
+        // 其他工具都用 path，模型读整份文档时也常给 path；两种写法都接受，不让它为参数名多试一次。
+        anchor: anchor.optional(),
+        path: z
+          .string()
+          .min(1)
+          .max(1000)
+          .optional()
+          .describe("Workspace-relative path; reads the whole document. Use instead of anchor."),
         cursor: z
           .number()
           .int()
@@ -52,7 +59,9 @@ export function registerModelTools(register: Register, anchor: z.ZodString, owne
       },
       visibility: ["model"],
     },
-    async ({ anchor: target, cursor }) => {
+    async ({ anchor: location, path, cursor }) => {
+      const target = location ?? path;
+      if (!target) throw new OfficeError("invalid_path", "Give the anchor or path to read.");
       const { info, at, page } = await owner.read(target, cursor ?? 0);
       const head = `${formatAnchor(info.path, at)} (${KIND_NAMES[info.kind]}, revision ${info.revision})`;
       const tail =

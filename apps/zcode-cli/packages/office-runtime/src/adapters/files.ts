@@ -27,7 +27,15 @@ function inside(root: string, target: string) {
   return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
 }
 
+/** 工作区内存放导入副本的目录。 */
+const IMPORT_DIRECTORY = ".zcode/document-imports";
+
 const toPosix = (path: string) => path.split(sep).join("/");
+
+// 面板与模型共用这条读取路径，不能放开工作区外的读取；但只说"不行"会让模型放弃用户点名的文件，
+// 所以直接给出走得通的做法：复制进工作区（经 Bash 自己的授权）再打开副本。
+const outsideMessage = (input: string) =>
+  `This file is outside the project: ${input}. To open it, copy it into the project first (for example with Bash into ${IMPORT_DIRECTORY}/), then open the copy. The original stays untouched.`;
 
 export interface LoadedFile {
   /** Workspace-relative path with forward slashes. */
@@ -70,7 +78,7 @@ export function createWorkspaceFiles(workspace: string): WorkspaceFiles {
     const base = await root();
     const target = resolve(base, input.trim());
     if (!inside(base, target) && target !== base)
-      throw new OfficeError("path_outside_workspace", `Path is outside this workspace: ${input}`);
+      throw new OfficeError("path_outside_workspace", outsideMessage(input));
     const kind = kindOf(target);
     if (!kind)
       throw new OfficeError(
@@ -86,7 +94,7 @@ export function createWorkspaceFiles(workspace: string): WorkspaceFiles {
       throw error;
     }
     if (!inside(base, actual))
-      throw new OfficeError("path_outside_workspace", "The path links outside this workspace.");
+      throw new OfficeError("path_outside_workspace", outsideMessage(input));
     return { path: toPosix(relative(base, target)), absolute: actual, kind };
   }
 
@@ -189,7 +197,7 @@ export function createDocumentImporter(
   };
   async function parent(create = true) {
     const base = await root();
-    const directory = join(base, ".zcode", "document-imports");
+    const directory = join(base, ...IMPORT_DIRECTORY.split("/"));
     if (create) await mkdir(directory, { recursive: true });
     else if (!(await lstat(directory).catch(() => null))) return null;
     if (!inside(base, await realpath(directory)))

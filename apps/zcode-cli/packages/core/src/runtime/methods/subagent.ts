@@ -29,7 +29,7 @@ import { cloneModelSelection } from "../model-selection.js";
 import { resolveSubagentSelection } from "../helpers/subagent-selection.js";
 import type { AgentRuntimeDeps } from "../types.js";
 import { toMcpToolName } from "../../mcp/index.js";
-import { createBorrowedSubagentMcpAccess } from "../../subagent/borrowed-mcp-port.js";
+import { createBorrowedSubagentMcpAccess, currentMcpSnapshot } from "../../subagent/borrowed-mcp-port.js";
 import { createSubagentMessageSink } from "../../subagent/message-steering.js";
 import {
   extractRequiredMcpServerNames,
@@ -598,8 +598,8 @@ async function resolveSubagentMcpAccess(
     };
   }
 
-  // child 不拥有连接生命周期，只能复用 parent constructor 已创建的启动快照。
-  const parentStartupSnapshot = await this.mcpStartupPromise;
+  // child 不拥有连接生命周期，只能复用 parent 已建立的连接。
+  const parentStartupSnapshot = await currentMcpSnapshot(this.mcpPort, this.mcpStartupPromise);
   if (!parentStartupSnapshot) {
     if (scopedServerNames) {
       throw createSubagentMcpUnavailableError(request);

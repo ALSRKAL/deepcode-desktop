@@ -22,16 +22,14 @@ import {
   type McpRegistryHost,
 } from "./connection-registry.js";
 import { closeClientAndTransport, type McpTeardownHost } from "./connection-teardown.js";
+import { startOnDemandServer } from "./on-demand.js";
 import type { McpToolCallHost } from "./tool-call.js";
 import { remainingMcpDeadlineMs, waitWithinMcpDeadline, type McpDeadline } from "./timeout.js";
 import { resolveAuthorizationCodeOAuthConfig } from "./protocol.js";
 
 export interface McpRecoveryHost extends McpRegistryHost, McpTeardownHost, McpToolCallHost {
-  connectServer(
-    name: string,
-    config: McpServerConfig,
-    options?: McpConnectOptions,
-  ): Promise<McpServerStatus>;
+  /** 立即启动连接；与 connectServer 不同，不会把按需 server 再次登记为"等待使用"。 */
+  startServer(name: string, config: McpServerConfig): Promise<McpServerStatus>;
   callToolOnClient(
     client: McpClient,
     request: McpCallToolRequest,
@@ -123,7 +121,10 @@ export async function resolveConnectedRecord(
   timeoutMessage: string,
   signal: AbortSignal | undefined,
 ): Promise<McpServerRecord & { client: McpClient }> {
-  const pending = host.records.get(serverName)?.connecting;
+  const current = host.records.get(serverName);
+  const pending = current?.onDemand
+    ? startOnDemandServer(host, serverName, current)
+    : current?.connecting;
   if (pending) {
     // 修复原因：connecting 是 adapter 持有的共享连接/OAuth 恢复任务。过去这里裸 await，
     // tool caller 的 timeout/abort 完全失效；但直接 abort 底层任务又会关闭其他 caller 共用的
@@ -163,7 +164,7 @@ export async function reconnectForCall(
     status: "started",
     transport: config.type,
   });
-  await host.connectServer(name, config);
+  await host.startServer(name, config);
 }
 
 /**

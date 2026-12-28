@@ -31,6 +31,7 @@ const sha256 = (value: string | Buffer) => createHash("sha256").update(value).di
 function officePanelFiles(): Map<string, string> {
   const files = new Map<string, string>([
     ["dist/server.mjs", "// server\n"],
+    ["dist/tools.json", "[]\n"],
     ["dist/THIRD_PARTY_NOTICES.txt", "notices\n"],
     ["dist/LICENSE", "license\n"],
     ["dist/ui/panel.html", "<html></html>\n"],

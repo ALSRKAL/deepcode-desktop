@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import { createDocumentImporter } from "#office/adapters/files.ts";
+import { createDocumentImporter, createWorkspaceFiles } from "#office/adapters/files.ts";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -135,4 +135,11 @@ it("never modifies the source file and degrades to preview in a read-only worksp
   } finally {
     await chmod(readOnlyRoot, 0o755);
   }
+});
+
+it("refuses a file outside the project and says how to open it", async () => {
+  const { root } = await fixture();
+  const files = createWorkspaceFiles(root);
+  await expect(files.load("/elsewhere/report.pdf")).rejects.toThrow(/copy it into the project first/u);
+  await expect(files.load("../report.pdf")).rejects.toThrow(/outside the project/u);
 });

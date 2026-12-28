@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   McpOAuthConfig,
+  McpProtocolVersion,
   McpServerConfig,
   McpServerRuntimeSource,
   PluginDiagnostic,
@@ -15,8 +16,17 @@ import { isNotFoundError, isPluginOptionValue, isRecord, resolveInside } from ".
 import { getUnsupportedMcpAuthError } from "../mcp/config-auth.js";
 
 const SUPPORTED_MCP_TYPES = new Set(["stdio", "http", "sse"]);
+const MCP_PROTOCOL_VERSIONS = new Set<unknown>([
+  "auto",
+  "legacy",
+  "2026-07-28",
+] satisfies McpProtocolVersion[]);
 const TEMPLATE_PATTERN = /\$\{([^}]+)\}/g;
 const ENVIRONMENT_VARIABLE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function isMcpProtocolVersion(value: unknown): value is McpProtocolVersion {
+  return MCP_PROTOCOL_VERSIONS.has(value);
+}
 
 export function loadPluginMcpServerDefinitions(input: {
   diagnostics: PluginDiagnostic[];
@@ -220,6 +230,17 @@ function resolveMcpServerConfig(server: unknown, context: VariableContext): McpS
       env,
       source,
       timeoutMs: typeof server.timeoutMs === "number" ? server.timeoutMs : undefined,
+      // 声明了协议版本的 server 不必先启动一个探测进程。
+      ...(isMcpProtocolVersion(server.protocolVersion)
+        ? { protocolVersion: server.protocolVersion }
+        : {}),
+      ...(source.kind === "builtin" && typeof server.onDemandToolsFile === "string"
+        ? {
+            onDemandToolsFile: resolveTemplate(server.onDemandToolsFile, context, {
+              allowSensitive: false,
+            }),
+          }
+        : {}),
     };
   }
 

@@ -50,6 +50,11 @@ export interface McpStdioServerConfig extends McpServerConfigBase {
   args?: string[];
   cwd?: string;
   env?: Record<string, string>;
+  /**
+   * 内置插件随包携带的工具清单（JSON 数组，绝对路径）。有它时 server 不随会话启动，工具照常可见，
+   * 第一次被调用或打开面板时才启动进程。仅限宿主生成，公共配置 schema 不接受该字段。
+   */
+  onDemandToolsFile?: string;
 }
 
 export interface McpHttpServerConfig extends McpServerConfigBase {
@@ -357,6 +362,8 @@ export interface McpPort {
    * 只有显式 ping 才能把这种"无声死亡"暴露出来。实现可选：未实现时调用方按存活处理。
    */
   pingServer?(name: string, options?: { timeoutMs?: number }): Promise<boolean>;
+  /** 启动按需 server（或等待连接中的 server）。面板在取连接快照之前必须先调用它。 */
+  ensureServerStarted?(name: string, options?: { timeoutMs?: number }): Promise<void>;
   status(): Promise<Record<string, McpServerStatus>>;
   listTools(): Promise<McpToolDescriptor[]>;
   /**

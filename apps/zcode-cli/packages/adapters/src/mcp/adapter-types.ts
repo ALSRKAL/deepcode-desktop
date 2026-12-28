@@ -60,6 +60,8 @@ export interface McpServerRecord {
   config: McpServerConfig;
   status: McpServerStatus;
   tools: McpToolDescriptor[];
+  /** 工具已对外可见，但进程要等第一次使用才启动。 */
+  onDemand?: boolean;
   /** 收到 tools/list_changed 后置位，下一次 listTools 重拉。 */
   toolsStale?: boolean;
   transport?: McpTransport;

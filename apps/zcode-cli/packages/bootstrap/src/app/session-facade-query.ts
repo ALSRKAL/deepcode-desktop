@@ -40,6 +40,7 @@ export function createSessionFacadeQueries(
   | "listMcpResourcesForUi"
   | "listMcpResourceTemplatesForUi"
   | "getMcpAppConnectionSnapshot"
+  | "ensureMcpAppServerStarted"
   | "getMcpToolVisibility"
   | "readBackgroundBashOutput"
   | "listCheckpoints"
@@ -133,6 +134,9 @@ export function createSessionFacadeQueries(
         { serverName, ...(cursor ? { cursor } : {}), trace: deps.traceContext },
         { signal: options?.signal },
       );
+    },
+    ensureMcpAppServerStarted: async (name) => {
+      await deps.mcpPort?.ensureServerStarted?.(name);
     },
     getMcpAppConnectionSnapshot: (name) => deps.mcpPort?.appConnectionSnapshot?.(name) ?? null,
     getMcpToolVisibility: async (serverName, toolName) => {

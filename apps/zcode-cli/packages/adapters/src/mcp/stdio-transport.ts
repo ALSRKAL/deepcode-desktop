@@ -107,6 +107,13 @@ export class ProcessTreeStdioClientTransport extends StdioClientTransport {
   }
 }
 
+/**
+ * 协议版本已固定的 server 用它建连：SDK 只对原型自有 `_dispose` 的 transport 启动一次性探测进程，
+ * 子类则在正式进程上直接协商。修复：node_repl 固定了版本，却仍在每个会话里先启动一次、杀掉、再启动，
+ * 浏览器工具因此晚一倍时间可用，慢机器上要多等数秒。
+ */
+export class SingleStartStdioClientTransport extends ProcessTreeStdioClientTransport {}
+
 Object.defineProperty(ProcessTreeStdioClientTransport.prototype, "_dispose", {
   configurable: true,
   async value(this: ProcessTreeStdioClientTransport): Promise<void> {

@@ -33,8 +33,9 @@ import { createMcpConnectionPool, type McpConnectionPool } from "./pool.js";
 import type { McpConnectionContext } from "./pool-entry.js";
 import { McpResourceSubscriptionRegistry } from "./resource-subscriptions.js";
 import type { McpProcessTracker } from "./process-tracker.js";
-import type { McpDeadline } from "./timeout.js";
+import { createMcpDeadline, type McpDeadline } from "./timeout.js";
 import {
+  DEFAULT_MCP_TIMEOUT_MS,
   type AuthorizationCodeOAuthConfig,
   type CreateMcpAdapterOptions,
   type McpClient,
@@ -42,11 +43,12 @@ import {
 } from "./adapter-types.js";
 import {
   appConnectionSnapshot,
+  nextConnectionGeneration,
   onAppConnectionInvalidated,
   statuses,
   type McpRegistryHost,
 } from "./connection-registry.js";
-import type { McpTeardownHost } from "./connection-teardown.js";
+import { closeRecord, type McpTeardownHost } from "./connection-teardown.js";
 import type { McpHandlerHost } from "./adapter-handlers.js";
 import {
   failConnection,
@@ -63,6 +65,7 @@ import {
   type McpConnectionLifecycleHost,
 } from "./connection-lifecycle.js";
 import { resolveConnectedRecord, type McpRecoveryHost } from "./connection-recovery.js";
+import { createOnDemandRecord, type McpOnDemandHost } from "./on-demand.js";
 import { runInteractiveOAuthAuthorization, type McpOAuthRuntimeHost } from "./oauth-runtime.js";
 import {
   listResourceTemplates,
@@ -130,6 +133,7 @@ class NodeMcpAdapter
     McpToolCallHost,
     McpOAuthRuntimeHost,
     McpRecoveryHost,
+    McpOnDemandHost,
     McpConnectionOpenHost,
     McpConnectionLifecycleHost
 {
@@ -185,7 +189,27 @@ class NodeMcpAdapter
     config: McpServerConfig,
     options: McpConnectOptions = {},
   ): Promise<McpServerStatus> {
-    return await connectServer(this, name, config, options);
+    const onDemand = await createOnDemandRecord(name, config);
+    if (!onDemand) return await connectServer(this, name, config, options);
+    nextConnectionGeneration(this, name);
+    await closeRecord(this, name);
+    this.records.set(name, onDemand);
+    return onDemand.status;
+  }
+
+  async startServer(name: string, config: McpServerConfig): Promise<McpServerStatus> {
+    return await connectServer(this, name, config);
+  }
+
+  async ensureServerStarted(name: string, options: { timeoutMs?: number } = {}): Promise<void> {
+    const timeoutMs = options.timeoutMs ?? DEFAULT_MCP_TIMEOUT_MS;
+    await resolveConnectedRecord(
+      this,
+      name,
+      createMcpDeadline(timeoutMs),
+      `MCP server ${name} did not start within ${timeoutMs}ms`,
+      undefined,
+    );
   }
 
   async disconnectServer(name: string): Promise<McpServerStatus | undefined> {

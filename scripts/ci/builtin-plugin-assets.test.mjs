@@ -213,6 +213,7 @@ test("office viewer manifest fails closed on every resource, not just the entry 
   t.after(() => rm(directory, { recursive: true, force: true }));
   const files = new Map([
     ["dist/server.mjs", "// server\n"],
+    ["dist/tools.json", "[]\n"],
     ["dist/THIRD_PARTY_NOTICES.txt", "notices\n"],
     ["dist/LICENSE", "license\n"],
     ["dist/ui/panel.html", "<html></html>\n"],

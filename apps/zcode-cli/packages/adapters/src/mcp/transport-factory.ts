@@ -15,7 +15,7 @@ import {
 } from "./network.js";
 import { createMcpOAuthTokenProvider } from "./oauth-provider.js";
 import { createCredentialKeyPrefix, type McpOAuthRuntimeOptions } from "./oauth.js";
-import { ProcessTreeStdioClientTransport } from "./stdio-transport.js";
+import { ProcessTreeStdioClientTransport, SingleStartStdioClientTransport } from "./stdio-transport.js";
 import { MCP_STDIO_STDERR_LOG_MAX_CHARS, type McpTransport } from "./adapter-types.js";
 import {
   createBoundedTextBuffer,
@@ -40,8 +40,15 @@ export async function createTransport(
   workingDirectory?: string,
 ): Promise<{ transport: McpTransport }> {
   if (config.type === "stdio") {
+    const versionIsPinned =
+      config.protocolVersion !== undefined &&
+      config.protocolVersion !== "auto" &&
+      config.protocolVersion !== "legacy";
+    const StdioTransport = versionIsPinned
+      ? SingleStartStdioClientTransport
+      : ProcessTreeStdioClientTransport;
     return {
-      transport: new ProcessTreeStdioClientTransport({
+      transport: new StdioTransport({
         command: config.command,
         args: config.args ?? [],
         cwd: config.cwd

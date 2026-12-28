@@ -219,6 +219,14 @@ export async function openMcpUiInstance(
 ) {
   const params = parseParams(zcodeMcpUiOpenInstanceParamsSchema, rawParams);
   const record = requireSession(context, params.sessionId, { operation: "mcp/uiOpenInstance" });
+  await record.app.ensureMcpAppServerStarted(params.serverName).catch((error: unknown) => {
+    context.logger?.warn("MCP App server start failed", {
+      error: error instanceof Error ? error.message : String(error),
+      event: "mcp.app.server_start.failed",
+      module: "bootstrap",
+      status: "failed",
+    });
+  });
   const source = record.app.getMcpAppConnectionSnapshot(params.serverName);
   if (!source) throw new ProtocolRequestError(-32001, "MCP App connection is unavailable");
   const lease = mcpUiInstances.open(

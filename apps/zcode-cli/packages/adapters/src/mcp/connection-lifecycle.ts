@@ -114,6 +114,7 @@ export async function connectServer(
     timeoutMs,
     transport: config.type,
   });
+  const previous = host.records.get(name);
   await closeRecord(host, name);
 
   if (config.enabled === false) {
@@ -156,7 +157,8 @@ export async function connectServer(
     abortController,
     config,
     status: connectingStatus,
-    tools: [],
+    // 按需 server 的工具已经对模型可见，启动期间不能让它们短暂消失。
+    tools: previous?.onDemand ? previous.tools : [],
   };
   host.records.set(name, record);
   const connecting = host
@@ -206,6 +208,8 @@ export async function pingServer(
   options: { timeoutMs?: number } = {},
 ): Promise<boolean> {
   const record = host.records.get(name);
+  // 尚未启动的按需 server 没有可断的连接，不能为了探测而启动它。
+  if (record?.onDemand) return true;
   if (!record?.client || record.status.status !== "connected") {
     return false;
   }

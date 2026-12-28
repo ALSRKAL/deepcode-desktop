@@ -9,6 +9,7 @@
   "mcpServers": {
     "android-emulator": {
       "command": "node",
+      "protocolVersion": "legacy",
       "args": ["${ZCODE_PLUGIN_ROOT}/dist/mcp/server.js"],
       "cwd": "${ZCODE_PROJECT_DIR}",
       "env": {

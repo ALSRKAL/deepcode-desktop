@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import {
   ZCODE_OFFICIAL_PLUGIN_MARKETPLACE,
   ZCODE_PLUGIN_HOST_COMMAND,
@@ -15,6 +15,9 @@ import {
 type SeaModule = typeof import("node:sea");
 
 const MCP_SERVER_RELATIVE_PATH = ["dist", "mcp", "server.js"] as const;
+/** 文档类插件（office-runtime 产物）的入口，与上面的路径不同。 */
+const OFFICE_SERVER_RELATIVE_PATH = ["dist", "server.mjs"] as const;
+const PLUGIN_ROOT_PLACEHOLDER = /^\$\{(?:ZCODE|CLAUDE)_PLUGIN_ROOT\}[\\/]/u;
 
 export function createBundledMcpRuntimeConfig(input: {
   cwd: string;
@@ -66,7 +69,14 @@ export function writeOfficialPluginRuntimeManifest(input: OfficialRuntimeManifes
     const mcpServer = asRecord(serverRaw);
     const mcpServerEnv = isRecord(mcpServer.env) ? mcpServer.env : {};
     mcpServer.command = process.execPath;
-    mcpServer.args = [...hostPrefixArgs, join(input.rootPath, ...MCP_SERVER_RELATIVE_PATH)];
+    const serverPath = resolveMcpServerPath(input.rootPath, mcpServer.args);
+    // 文档插件的入口自带启动代码：直接运行只要 85 MB、0.2 秒；经插件宿主要先加载整个 CLI，
+    // 变成 260 MB、1.1 秒。它们不使用 CUA broker 凭据，不需要宿主的授权检查。
+    // SEA 二进制不能执行任意脚本，仍走宿主。
+    mcpServer.args =
+      !isSeaRuntime() && serverPath === join(input.rootPath, ...OFFICE_SERVER_RELATIVE_PATH)
+        ? [...process.execArgv, serverPath]
+        : [...hostPrefixArgs, serverPath];
     mcpServer.env = {
       ...mcpServerEnv,
       // 桌面打包态的 process.execPath 是 ZCode Helper。
@@ -90,6 +100,27 @@ export function writeOfficialPluginRuntimeManifest(input: OfficialRuntimeManifes
     nextContents,
     input.retryBudget ?? createOfficialPluginCacheRetryBudget(),
   );
+}
+
+/**
+ * 入口以插件自己的声明为准。过去一律改写成 dist/mcp/server.js，而 PDF、文档、表格、演示四个插件的
+ * 入口是 dist/server.mjs，于是它们在每个会话里都启动失败。旧版本已把错误路径写进用户的缓存
+ * manifest，占位符也随之丢失，所以声明的文件不存在时要按实际存在的入口纠正。
+ */
+function resolveMcpServerPath(rootPath: string, declaredArgs: unknown): string {
+  const declared = Array.isArray(declaredArgs) ? declaredArgs.at(-1) : undefined;
+  const candidates = [MCP_SERVER_RELATIVE_PATH, OFFICE_SERVER_RELATIVE_PATH].map((path) =>
+    join(rootPath, ...path),
+  );
+  if (typeof declared === "string") {
+    const path = PLUGIN_ROOT_PLACEHOLDER.test(declared)
+      ? resolve(rootPath, declared.replace(PLUGIN_ROOT_PLACEHOLDER, ""))
+      : resolve(declared);
+    const inside = relative(rootPath, path);
+    // 只接受插件目录内的文件：manifest 不能让宿主去执行别处的代码。
+    if (inside && !inside.startsWith("..") && !isAbsolute(inside)) candidates.unshift(path);
+  }
+  return candidates.find((path) => existsSync(path)) ?? join(rootPath, ...MCP_SERVER_RELATIVE_PATH);
 }
 
 export function officialPluginHostPrefixArgs(): string[] | undefined {

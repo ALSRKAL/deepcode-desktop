@@ -99,6 +99,8 @@ export interface ZCodeAppQuerySurface {
     uri: string,
     options?: { signal?: AbortSignal },
   ): Promise<McpReadResourceResult>;
+  /** 打开面板前调用：文档类插件的进程到第一次使用才启动。 */
+  ensureMcpAppServerStarted(serverName: string): Promise<void>;
   getMcpAppConnectionSnapshot(serverName: string): { identity: string; generation: number } | null;
   getMcpToolVisibility(
     serverName: string,

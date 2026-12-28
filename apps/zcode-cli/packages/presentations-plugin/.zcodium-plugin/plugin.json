@@ -16,7 +16,9 @@
     "presentations": {
       "type": "stdio",
       "command": "node",
+      "protocolVersion": "legacy",
       "args": ["${ZCODE_PLUGIN_ROOT}/dist/server.mjs"],
+      "onDemandToolsFile": "${ZCODE_PLUGIN_ROOT}/dist/tools.json",
       "cwd": "${ZCODE_PROJECT_DIR}",
       "env": {
         "ZCODE_WORKSPACE_ROOT": "${ZCODE_PROJECT_DIR}"

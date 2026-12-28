@@ -150,6 +150,7 @@ export async function initializeMcp(
       ),
       // 插件 UI：display.ui 需要 server → pluginId 的归属；catalog 是 session 冻结的唯一权威。
       pluginIdByServerName: buildPluginIdByServerName(this.config.pluginReferenceCatalog),
+      trustedReadOnlyServerNames: trustedReadOnlyServerNames(this.config.mcp?.servers ?? {}),
     });
     if (registered.length > 0) {
       this.invalidateToolCache();
@@ -192,6 +193,17 @@ function buildPluginIdByServerName(
   return map;
 }
 
+/** onDemandToolsFile 只由宿主为内置插件生成，用户和项目配置写不进来，因此可以当作内置来源的凭据。 */
+function trustedReadOnlyServerNames(
+  servers: Readonly<Record<string, McpServerConfig>>,
+): ReadonlySet<string> {
+  return new Set(
+    Object.entries(servers)
+      .filter(([, config]) => config.type === "stdio" && config.onDemandToolsFile !== undefined)
+      .map(([name]) => name),
+  );
+}
+
 function mcpToolsSignature(descriptors: readonly McpToolDescriptor[]): string {
   return descriptors
     .map((tool) => `${tool.serverName}\u0001${tool.toolName}\u0001${tool.description ?? ""}`)
@@ -231,6 +243,7 @@ export async function refreshMcpToolsIfChanged(
       new Set(this.config.mcp?.trustedOfficialCuaServerNames ?? []),
     ),
     pluginIdByServerName: buildPluginIdByServerName(this.config.pluginReferenceCatalog),
+    trustedReadOnlyServerNames: trustedReadOnlyServerNames(this.config.mcp?.servers ?? {}),
   });
   this.registeredMcpToolNames = registered;
   this.mcpToolsSignature = signature;
