@@ -7,6 +7,7 @@ import pdfIcon from "@/assets/plugin-icons/pdf.png";
 import presentationsIcon from "@/assets/plugin-icons/presentations.png";
 import spreadsheetsIcon from "@/assets/plugin-icons/spreadsheets.png";
 import type { DraftSuggestedPromptItem } from "@/v4/draftSuggestedPromptItems.js";
+import { FEATURE_SUGGESTED_PROMPTS_AR } from "@/v4/featureSuggestedPromptsAr.js";
 
 type FeatureRecommendedPrompt = DraftSuggestedPromptItem & {
   mode: "office" | "coding";
@@ -486,7 +487,24 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   },
 ];
 
+/** 上游推荐里的这些数据服务不在本产品中；点了也无法安装，因此不推荐。 */
+const MISSING_PLUGIN = /plugin:\/\/(?:lark-cli|wind|hexin|tianyancha)@/u;
+
+function needsMissingPlugin(item: FeatureRecommendedPrompt): boolean {
+  return MISSING_PLUGIN.test(item.prompt.en ?? "");
+}
+
 export function getRecommendedPromptPool(isOfficeMode: boolean): DraftSuggestedPromptItem[] {
   const mode = isOfficeMode ? "office" : "coding";
-  return featureSuggestedPrompts.filter((item) => item.mode === mode);
+  return featureSuggestedPrompts
+    .filter((item) => item.mode === mode && !needsMissingPlugin(item))
+    .map((item) => {
+      const ar = FEATURE_SUGGESTED_PROMPTS_AR[item.id];
+      if (!ar) return item;
+      return {
+        ...item,
+        label: { ...item.label, ar: ar.label },
+        prompt: { ...item.prompt, ar: ar.prompt },
+      };
+    });
 }

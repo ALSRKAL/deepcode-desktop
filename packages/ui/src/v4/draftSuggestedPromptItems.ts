@@ -3,6 +3,7 @@ import type { ClientSceneConfig, ClientSceneItem } from "@zcode/services";
 export interface DraftSuggestedPromptLocalizedText {
   cn?: string;
   en?: string;
+  ar?: string;
 }
 
 export const DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS = "NAVIGATE:AUTOMATIONS" as const;
@@ -101,6 +102,7 @@ export function resolveDraftSuggestedPromptText(
   text: DraftSuggestedPromptLocalizedText,
   locale: string,
 ): string {
+  if (locale.startsWith("ar") && text.ar?.trim()) return text.ar.trim();
   const primary = locale.startsWith("zh") ? text.cn : text.en;
   const fallback = locale.startsWith("zh") ? text.en : text.cn;
   return primary?.trim() || fallback?.trim() || "";

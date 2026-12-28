@@ -5,6 +5,7 @@ import { canVisualizeCronInAutomationEditor } from "@/settings/automationFormat.
 export interface AutomationTemplateLocalizedText {
   cn?: string;
   en?: string;
+  ar?: string;
 }
 
 interface AutomationTemplateBase {
@@ -120,6 +121,7 @@ export function resolveAutomationTemplateText(
   text: AutomationTemplateLocalizedText,
   locale?: string,
 ): string {
+  if (locale?.startsWith("ar") && text.ar?.trim()) return text.ar.trim();
   const isChinese = locale?.startsWith("zh") ?? false;
   const primary = isChinese ? text.cn : text.en;
   const fallback = isChinese ? text.en : text.cn;
