@@ -24,7 +24,7 @@ import {
   type ResolvedPermissionCapability,
 } from "./capability-resolution.js";
 import { isPreapprovedWebFetchRequest, matchesProjectRules } from "./rule-evaluation.js";
-import { isBrowserToolContext, isPreapprovedBrowserToolCall } from "./browser-tool-policy.js";
+import { isInteractiveHostToolContext, preapproveHostToolCall } from "./host-tool-policy.js";
 import { resolvePlanModeTransitionPermission } from "./plan-mode-policy.js";
 import { isPreapprovedWorkflowDraftWrite } from "./workflow-draft-path.js";
 import { applyPermissionUpdates } from "../tool/executor/permission-rules.js";
@@ -51,6 +51,8 @@ export interface PermissionContext {
   workingDirectory?: string;
   /** 会话浏览器当前的地址；只有 `browser` 工具的判定使用，未知时按外部网站处理。 */
   browserPageUrl?: string;
+  /** 用户在本会话已同意操作的桌面应用；只有 `computer` 工具的判定使用。 */
+  approvedComputerApps?: ReadonlySet<string>;
 }
 
 export interface PermissionToolCapability {
@@ -188,17 +190,14 @@ export class PermissionService {
     }
 
     // 用户自己的本机页面和查看已打开的页面不需要确认；排在项目 deny / ask 之后，用户的规则仍然优先。
-    if (isPreapprovedBrowserToolCall(context)) {
-      return allowDecision(
-        context,
-        capability,
-        "tool.browser.preapproved",
-        "Local pages and looking at an open page do not need approval",
-      );
+    // 桌面应用同理：同一应用每一步都问会让它不可用。
+    const preapproval = preapproveHostToolCall(context);
+    if (preapproval) {
+      return allowDecision(context, capability, preapproval.ruleId, preapproval.reason);
     }
 
-    // plan 模式放行所有非破坏性 MCP 工具，但在外部网站上点击、提交不是"只读规划"。
-    if (planEnabled && !isBrowserToolContext(context)) {
+    // plan 模式放行所有非破坏性 MCP 工具，但在外部网站或桌面应用里点击、提交不是"只读规划"。
+    if (planEnabled && !isInteractiveHostToolContext(context)) {
       return this.checkPlanMode(context, capability);
     }
 

@@ -63,7 +63,7 @@ export function createComputerUseBridgeGlobals(input: {
         {
           method,
           input: methodInput,
-          context: requestContext(active.requestMeta),
+          context: cuaRequestContext(active.requestMeta),
         },
         active.signal,
       );
@@ -108,7 +108,7 @@ function readPrimaryAppIdentity(result: CallToolResult): NodeReplCuaAppIdentity 
   };
 }
 
-function requestContext(meta: NodeReplRequestMeta): Record<string, unknown> {
+export function cuaRequestContext(meta: NodeReplRequestMeta): Record<string, unknown> {
   const stringMeta = (key: string): string | undefined => {
     const value = meta[key];
     return typeof value === "string" && value.trim() ? value.trim() : undefined;

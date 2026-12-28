@@ -15,6 +15,7 @@ import {
 } from "./permission-capability.js";
 import { buildDefaultPermissionUpdates } from "./permission-suggestions.js";
 import { getBrowserPageUrl } from "../../repl/browser-page-state.js";
+import { getApprovedComputerApps } from "../../repl/computer-approval-state.js";
 import type { ToolExecutorDeps } from "./types.js";
 
 interface PermissionHookInputRecheckResult {
@@ -44,6 +45,7 @@ export async function recheckPermissionHookModifiedInput(input: {
     // 与首次判定同源：hook 改过 input 之后，草稿免确认仍要按同一个工作目录复核。
     workingDirectory: input.deps.getWorkingDirectory(),
     browserPageUrl: getBrowserPageUrl(input.deps.sessionId),
+    approvedComputerApps: getApprovedComputerApps(input.deps.sessionId),
   };
   const rulePolicy = input.entry.resolvePermissionRulePolicy?.(
     input.modifiedInput,

@@ -69,11 +69,14 @@ jobs:
         run: |
           pnpm -r --filter './apps/zcode-cli/packages/*' build
           pnpm --dir apps/zcode-cli/packages/adapters test
-      - name: Agent browser tests (approval, project files)
+      - name: Agent tool tests (browser, computer, documents)
         run: |
+          node --test packages/zcode-cua/test/*.test.mjs
+          pnpm --dir apps/zcode-cli/packages/office-runtime test
           cd apps/zcode-cli/packages
-          (cd core && node --import tsx --test --test-isolation=none test/browser-tool-permission.test.ts test/browser-tool-guidance.test.ts test/mcp-late-tools.test.ts)
-          (cd node-repl-host && node --import tsx --test --test-isolation=none test/browser-tool.test.ts)
+          (cd core && node --import tsx --test --test-isolation=none test/browser-tool-permission.test.ts test/browser-tool-guidance.test.ts test/computer-tool-permission.test.ts test/mcp-late-tools.test.ts test/mcp-subagent-tools.test.ts test/mcp-trusted-readonly.test.ts)
+          (cd node-repl-host && node --import tsx --test --test-isolation=none test/browser-tool.test.ts test/computer-tool.test.ts)
+          (cd bootstrap && node --import tsx --test --test-isolation=none test/official-plugin-runtime.test.ts test/built-in-node-repl.test.ts)
 
   remote-assets:
     name: Bundled Linux remote runtime

@@ -29,6 +29,7 @@ import {
 import { buildDefaultPermissionUpdates } from "./permission-suggestions.js";
 import { recheckPermissionHookModifiedInput } from "./permission-input-recheck.js";
 import { getBrowserPageUrl } from "../../repl/browser-page-state.js";
+import { getApprovedComputerApps, recordComputerAppApproval } from "../../repl/computer-approval-state.js";
 import type { ToolExecutorDeps } from "./types.js";
 import { summarizeInput } from "./utils.js";
 import { validateInput } from "./validation.js";
@@ -59,6 +60,7 @@ export async function resolveToolPermission(
     // isPreapprovedWorkflowDraftWrite。
     workingDirectory: deps.getWorkingDirectory(),
     browserPageUrl: getBrowserPageUrl(deps.sessionId),
+    approvedComputerApps: getApprovedComputerApps(deps.sessionId),
   };
   const runtimePermissionContext = resolveRuntimePermissionContext(deps);
   const rulePolicy = entry.resolvePermissionRulePolicy?.(executionInput, runtimePermissionContext);
@@ -329,6 +331,13 @@ export async function resolveToolPermission(
     };
   }
 
+  const approvedInput = useNormalizedHookModifiedInput
+    ? normalizedHookModifiedInput
+    : executionInput;
+  if (resolvedPermission.decision === "allow") {
+    recordComputerAppApproval(deps.sessionId, toolCall.name, approvedInput);
+  }
+
   if (resolvedPermission.decision === "escalate") {
     return {
       allowed: false,
@@ -399,11 +408,7 @@ export async function resolveToolPermission(
     });
   }
   if (resolvedPermission.decision !== "modify") {
-    return {
-      allowed: true,
-      executionInput: useNormalizedHookModifiedInput ? normalizedHookModifiedInput : executionInput,
-      permissionWaitMs,
-    };
+    return { allowed: true, executionInput: approvedInput, permissionWaitMs };
   }
 
   const modifiedInput = useNormalizedHookModifiedInput

@@ -3,6 +3,7 @@ import {
   ChevronRightIcon,
   ExternalLinkIcon,
   GlobeIcon,
+  MonitorIcon,
   SquareMousePointerIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
@@ -26,6 +27,8 @@ const NODE_REPL_TOOL_ICON = (
 );
 
 const BROWSER_TOOL_ICON = <GlobeIcon className="size-4 shrink-0 text-foreground-subtle" />;
+
+const COMPUTER_TOOL_ICON = <MonitorIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
 const COMPACT_RESULT_MAX_LENGTH = 160;
 
@@ -104,6 +107,13 @@ function getSummary(
     };
   }
 
+  if (model.operation === "computer") {
+    return {
+      title: model.userTitle ?? formatMessage("chat.toolCall.computer.title"),
+      detail: model.computerApp,
+    };
+  }
+
   const fallbackTitle = formatMessage(
     isFailed
       ? "chat.toolCall.nodeRepl.failed"
@@ -139,14 +149,15 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
   // locator 现取，取不到时保持 node_repl 自己的图标，不切换成另一个指针图形。
   const leadingIcon = useMemo(() => {
     if (model.operation === "browser") return BROWSER_TOOL_ICON;
-    if (!model.app) return NODE_REPL_TOOL_ICON;
+    const genericIcon = model.operation === "computer" ? COMPUTER_TOOL_ICON : NODE_REPL_TOOL_ICON;
+    if (!model.app) return genericIcon;
     const iconRequest = cuaAppKeyToIconRequest(model.app.appKey);
-    if (!iconRequest) return NODE_REPL_TOOL_ICON;
+    if (!iconRequest) return genericIcon;
     return (
       <CuaAppSummaryIcon
         iconRequest={iconRequest}
         name={model.app.displayName ?? model.app.appKey}
-        fallback={NODE_REPL_TOOL_ICON}
+        fallback={genericIcon}
       />
     );
   }, [model.app, model.operation]);
@@ -167,16 +178,21 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
     : undefined;
   const visibleError =
     toolCall.status === "failed" ? (model.error?.summary ?? context.errorText) : undefined;
-  // 浏览器步骤的文本是给模型看的页面结构；用户看截图，文本收进「页面内容」。
-  const isBrowserStep = model.operation === "browser";
-  const pageContent = isBrowserStep && !visibleError ? model.resultText : undefined;
-  const resultText = isBrowserStep ? undefined : model.resultText;
+  // 浏览器和桌面步骤的文本是给模型看的界面结构；用户看截图，文本收进「页面内容」/「窗口内容」。
+  const isScreenStep = model.operation === "browser" || model.operation === "computer";
+  const pageContent = isScreenStep && !visibleError ? model.resultText : undefined;
+  const pageContentLabel = formatMessage(
+    model.operation === "computer"
+      ? "chat.toolCall.computer.windowContent"
+      : "chat.toolCall.browser.pageContent",
+  );
+  const resultText = isScreenStep ? undefined : model.resultText;
   const hasTechnicalDetails = Boolean(model.code || pageContent || model.error?.stack);
   const hasVisibleResult = Boolean(
     visibleError || resultText || model.images.length > 0 || model.persistedResult,
   );
   const hasDetails =
-    model.operation === "run" || isBrowserStep
+    model.operation === "run" || isScreenStep
       ? hasVisibleResult || hasTechnicalDetails
       : toolCall.status === "failed" && (hasVisibleResult || hasTechnicalDetails);
   const canToggle = context.canToggle ?? hasDetails;
@@ -232,7 +248,7 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
               wrapLabel={wrapLinesLabel}
             />
           </div>
-        ) : !isBrowserStep && !context.isRunning && model.images.length === 0 ? (
+        ) : !isScreenStep && !context.isRunning && model.images.length === 0 ? (
           <p className="text-ui-base text-foreground-subtle">{noResultLabel}</p>
         ) : null}
 
@@ -274,7 +290,7 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
                 className="-ml-2 text-foreground-subtlest hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-foreground"
               >
                 <ChevronRightIcon className="size-3.5 transition-transform group-data-[state=open]/details:rotate-90" />
-                {pageContent ? formatMessage("chat.toolCall.browser.pageContent") : detailsLabel}
+                {pageContent ? pageContentLabel : detailsLabel}
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent>
@@ -289,7 +305,7 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
                       code={pageContent}
                       copyLabel={copyResultLabel}
                       eagerLayout
-                      label={formatMessage("chat.toolCall.browser.pageContent")}
+                      label={pageContentLabel}
                       language="log"
                       wrapLabel={wrapLinesLabel}
                     />
@@ -343,10 +359,11 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
       formatMessage,
       fullResultLabel,
       hasTechnicalDetails,
-      isBrowserStep,
+      isScreenStep,
       model,
       noResultLabel,
       pageContent,
+      pageContentLabel,
       resultImageLabel,
       resultLabel,
       resultText,
@@ -374,7 +391,7 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
         statusLabel={formatMessage("chat.toolCall.nodeRepl.failed")}
         statusTooltip={visibleError}
         showFailureStatus={
-          toolCall.status === "failed" && (isBrowserStep || Boolean(model.userTitle))
+          toolCall.status === "failed" && (isScreenStep || Boolean(model.userTitle))
         }
         isRunning={context.isRunning}
         title={summary.title}

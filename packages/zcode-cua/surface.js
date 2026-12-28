@@ -8,6 +8,7 @@
  *   - 把 ZCode 工具名/参数翻译到 cua-driver 工具名/参数（或兼容层）；
  *   - 维护**唯一的观测缓存** `(pid, window) → { stateId, elements }`，把 `target:number`
  *     解析到该快照的 `element_token`（无观测 → STALE_STATE）；
+ *   - 文字输入的平台差异见 `text-input.js`；
  *   - 把结果投影回 ZCode 形状（`state_id`/`elements`/`app`/`window`/`action_sent`）。
  *
  * 不做：`select_text`、通用 `perform_action`、富文本 paste、多光标（§4）。
@@ -15,9 +16,12 @@
 
 import { resolveSurfaceTarget, screenshotRaster, staleTarget } from "./surface-target.js";
 import { COMPAT_INPUT_TOOLS } from "./compatible/executor.js";
+import { createAppLauncher } from "./app-launch.js";
+import { createTextInput } from "./text-input.js";
 
 /** ZCode 模型面的 14 个工具名（冻结）。 */
 export const ZCODE_SURFACE_TOOLS = Object.freeze([
+  "launch_app",
   "list_apps",
   "list_windows",
   "get_app_state",
@@ -188,8 +192,13 @@ export function createSurfaceLayer({
   compatApplies = Boolean(compat?.applies),
   projectDriverResult,
   projectDriverError,
+  listTools = async () => "[]",
+  platform = process.platform,
+  env = process.env,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
+  const textInput = createTextInput({ platform, env, callDriver, sleep });
+  const launchApp = createAppLauncher({ platform, env, callDriver, listTools });
   const observations = new Map();
   const baselines = new Map();
   const appCache = new Map();
@@ -369,6 +378,8 @@ export function createSurfaceLayer({
           window_id: windowId,
           include_screenshot: args.include_screenshot === true,
           include_accessibility_tree: true,
+          max_dimension: args.max_dimension,
+          max_elements: args.max_elements,
         }),
         input.signal,
       );
@@ -488,7 +499,11 @@ export function createSurfaceLayer({
   }
 
   async function scrollTool(input, args) {
-    const base = await targetArgs(input, args);
+    // 没有目标时滚动窗口当前聚焦的区域；以前一律要求目标，「往下翻」只能先随便挑一个元素。
+    const scope = args.target === undefined ? await resolveScope(input, args) : undefined;
+    const base = scope
+      ? { pid: scope.pid, window_id: scope.windowId }
+      : await targetArgs(input, args);
     const driverArgs = withoutUndefined({
       ...base,
       direction: args.scroll_direction,
@@ -498,13 +513,70 @@ export function createSurfaceLayer({
     return result;
   }
 
+  /** 快捷键送到指定窗口；不带窗口时驱动无从投递。 */
+  async function pressInWindow(input, { pid, windowId }, keys) {
+    const { result } = await dispatch(
+      "hotkey",
+      withoutUndefined({ pid, window_id: windowId, keys }),
+      input,
+    );
+    return result;
+  }
+
+  async function appNameOf(pid, signal) {
+    if (pid === undefined) return undefined;
+    const data = structured(await callDriver("list_windows", { pid }, signal));
+    const windows = Array.isArray(data) ? data : (data?.windows ?? []);
+    return windows.find((window) => window.pid === undefined || window.pid === pid)?.app_name;
+  }
+
   async function typeTool(input, args) {
     const { pid, windowId } = await resolveScope(input, args);
     const target =
       args.target === undefined
         ? {}
         : resolveSurfaceTarget(args.target, observations.get(keyFor(pid, windowId)));
-    const driverArgs = withoutUndefined({ pid, window_id: windowId, ...target, text: args.text });
+    const text = String(args.text ?? "");
+    const scope = { pid, windowId };
+    const pastes =
+      !compatApplies &&
+      platform === "linux" &&
+      textInput.prefersPaste({ text, appName: await appNameOf(pid, input.signal) });
+    if (args.replace === true || (pastes && args.target !== undefined)) {
+      // 粘贴与全选都作用于焦点，必须先把焦点放进目标输入框。
+      if (args.target !== undefined) {
+        const { result } = await dispatch(
+          "click",
+          withoutUndefined({ pid, window_id: windowId, ...target, button: "left" }),
+          input,
+        );
+        if (result?.isError) return result;
+      }
+    }
+    if (args.replace === true) {
+      const selected = await pressInWindow(input, scope, [textInput.modifier, "a"]);
+      if (selected?.isError) return selected;
+    }
+    // AT-SPI 直接输入不会替换选区，因此 replace 在 Linux 上一律粘贴。
+    if (pastes || (args.replace === true && platform === "linux" && !compatApplies)) {
+      const previous = await textInput.readClipboard(input.signal);
+      // 剪贴板里是图片或文件时无法原样放回，能直接输入就不碰它。
+      const keepClipboard = previous.rich && textInput.canTypeDirectly(text) && !args.replace;
+      if (!keepClipboard) {
+        const pasted = await textInput.paste({
+          text,
+          previous,
+          signal: input.signal,
+          press: (keys) => pressInWindow(input, scope, keys),
+        });
+        if (pasted.written) return pasted.result;
+        // 直接输入会把多字节文字截断；宁可报告失败，也不能写进去一半还报成功。
+        if (!textInput.canTypeDirectly(text) || args.replace === true)
+          return projectDriverResult(pasted.failure);
+      }
+    }
+    const direct = args.replace === true ? {} : target;
+    const driverArgs = withoutUndefined({ pid, window_id: windowId, ...direct, text });
     const { result } = await dispatch("type_text", driverArgs, input);
     return result;
   }
@@ -545,11 +617,14 @@ export function createSurfaceLayer({
   }
 
   async function pasteTool(input, args) {
-    const text = String(args.text ?? "");
-    const write = await dispatch("clipboard_write", { text }, input);
-    if (write.result?.isError) return write.result;
-    const { result } = await dispatch("hotkey", { keys: ["ctrl", "v"] }, input);
-    return result;
+    // 快捷键以前不带窗口、在 macOS 上也用 ctrl，结果每次都投递失败。
+    const { pid, windowId } = await resolveScope(input, args);
+    const pasted = await textInput.paste({
+      text: String(args.text ?? ""),
+      signal: input.signal,
+      press: (keys) => pressInWindow(input, { pid, windowId }, keys),
+    });
+    return pasted.written ? pasted.result : projectDriverResult(pasted.failure);
   }
 
   async function setValueTool(input, args) {
@@ -594,6 +669,8 @@ export function createSurfaceLayer({
           const windows = Array.isArray(data) ? data : (data?.windows ?? []);
           return { content: [{ type: "text", text: JSON.stringify(windows) }], isError: false };
         }
+        case "launch_app":
+          return projectDriverResult(await launchApp(args, input.signal));
         case "get_app_state":
           return await getAppState(input, args);
         case "left_click":
@@ -620,7 +697,11 @@ export function createSurfaceLayer({
           return {
             ...result,
             isError: false,
-            structuredContent: { granted: true, capabilities: args.capabilities ?? "all" },
+            // 修复：过去无论系统是否授权都回答 granted，macOS 上看到的是空窗口却找不到原因。
+            structuredContent: {
+              granted: platform !== "darwin" || structured(raw)?.accessibility !== false,
+              capabilities: args.capabilities ?? "all",
+            },
           };
         }
         case "stop_computer_control": {

@@ -46,7 +46,7 @@ cua-driver；只有**输入类**工具可能被老 GNOME 兼容层接管。不�
 | --------------- | ---------------------------------------------------------------------------------------- | -------------- |
 | Linux（默认）   | node_repl host 内同进程 SDK `CuaDriver.create()`                                         | 随 host        |
 | Linux（可选）   | Desktop main 自起 `cua-driver serve --socket`，窗口 host `CuaDriver.connect`             | 随 app         |
-| macOS           | ZCode.app 起 `EmbeddedCuaDriverHost` 私 daemon，socket 经 `ZCODE_CUA_DRIVER_SOCKET` 注入 | daemon 随 app  |
+| macOS           | 有 `ZCODE_CUA_DRIVER_SOCKET` 时连该 daemon；没有时用同进程 SDK（当前实际路径，与 Linux/Windows 一致） | 随 node_repl    |
 | Windows         | 子进程 `cua-driver mcp`/`serve`（另一路）                                                | Scheduled Task |
 | 老 GNOME compat | 独立长驻 GJS helper（stdio JSON-lines），runtime 监督                                    | helper 随 host |
 
@@ -92,7 +92,7 @@ linux + Wayland + KWin             → ACTION_UNAVAILABLE（上游缺口）
 | 权限契约 + cua-driver 后端 `@zcode/zcode-cua/permissions`             | 已完成           |
 | 权限服务接入 Desktop main / 设置页改接                                | 进行中           |
 | 移除闭源 Helper 链（broker / 安装验签 / 拖拽 / PiP / `node.ts` 编排） | 进行中           |
-| macOS 嵌入宿主 + TCC 归 ZCode.app                                     | 待做             |
+| macOS 嵌入宿主 daemon（可选；同进程 SDK 已可用，见 docs/specs/agent-computer.md） | 待做             |
 | 打包 Desktop app 端到端                                               | 待做             |
 
 ## 7. 目录

@@ -1,8 +1,9 @@
 import type { TaskChatToolCall as ChatToolCall } from "@/lib/taskChatMessageTypes.js";
 
 import { BROWSER_TOOL_NAME, parseBrowserToolLocation } from "@zcode/shared/browser-tool";
+import { COMPUTER_TOOL_NAME } from "@zcode/shared/computer-tool";
 
-export type NodeReplOperation = "run" | "browser" | "reset" | "add-module-dir";
+export type NodeReplOperation = "run" | "browser" | "computer" | "reset" | "add-module-dir";
 
 export interface NodeReplDisplayImage {
   base64: string;
@@ -32,6 +33,8 @@ export interface NodeReplDisplayModel {
   moduleDirectory?: string;
   /** 浏览器步骤要打开的网站或项目文件。 */
   browserLocation?: string;
+  /** 桌面步骤操作的应用；结果返回前先用模型给的名字。 */
+  computerApp?: string;
   resultText?: string;
   error?: NodeReplDisplayError;
   images: NodeReplDisplayImage[];
@@ -105,6 +108,7 @@ function resolveOperation(toolCall: ChatToolCall): NodeReplOperation {
     return "add-module-dir";
   }
   if (toolName === BROWSER_TOOL_NAME) return "browser";
+  if (toolName === COMPUTER_TOOL_NAME) return "computer";
   return "run";
 }
 
@@ -428,6 +432,9 @@ export function buildNodeReplDisplayModel(toolCall: ChatToolCall): NodeReplDispl
     moduleDirectory: readInputString(inputs, ["dir", "path"])?.trim(),
     ...(operation === "browser"
       ? { browserLocation: formatBrowserLocation(readInputString(inputs, ["url"])) }
+      : {}),
+    ...(operation === "computer"
+      ? { computerApp: app?.displayName ?? readInputString(inputs, ["app"])?.trim() }
       : {}),
     ...persisted,
     ...(hasBrowserTurnEndDisplay(toolCall.raw)

@@ -85,8 +85,8 @@ function makeCompat() {
   };
 }
 
-test("14 个工具名齐全", () => {
-  assert.equal(ZCODE_SURFACE_TOOLS.length, 14);
+test("15 个工具名齐全", () => {
+  assert.equal(ZCODE_SURFACE_TOOLS.length, 15);
   assert.ok(ZCODE_SURFACE_TOOLS.includes("left_click"));
   assert.ok(ZCODE_SURFACE_TOOLS.includes("get_app_state"));
 });
@@ -474,4 +474,17 @@ test("runtime 识别 ZCode 工具名并走 surface", async () => {
     context: {},
   });
   assert.equal(result.structuredContent.state_id, "s9");
+});
+
+test("request_access reports what macOS really allows", async () => {
+  const ask = (platform, accessibility) =>
+    createSurfaceLayer({
+      platform,
+      callDriver: async () => ({ structuredJson: JSON.stringify({ accessibility }) }),
+      projectDriverResult: () => ({ content: [] }),
+      projectDriverError: () => ({ isError: true }),
+    }).execute({ toolName: "request_access", arguments: {} });
+  assert.equal((await ask("darwin", false)).structuredContent.granted, false);
+  assert.equal((await ask("darwin", true)).structuredContent.granted, true);
+  assert.equal((await ask("linux", false)).structuredContent.granted, true);
 });

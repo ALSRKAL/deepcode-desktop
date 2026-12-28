@@ -324,7 +324,8 @@ function createNodeReplDisplay(
   if (
     toolName !== "js" &&
     toolName !== "mcp__node_repl__js" &&
-    toolName !== "mcp__node_repl__browser"
+    toolName !== "mcp__node_repl__browser" &&
+    toolName !== "mcp__node_repl__computer"
   ) {
     return undefined;
   }

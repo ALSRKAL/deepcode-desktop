@@ -124,8 +124,11 @@ export function createCuaDriverRuntime(client, options = {}) {
   };
   const surface = createSurfaceLayer({
     callDriver,
+    listTools: async () => (await client.listToolsJson?.()) ?? "[]",
     compat,
     compatApplies: compat?.applies === true,
+    ...(options.platform ? { platform: options.platform } : {}),
+    ...(options.env ? { env: options.env } : {}),
     projectDriverResult: projectToolResult,
     projectDriverError: projectDriverError,
   });

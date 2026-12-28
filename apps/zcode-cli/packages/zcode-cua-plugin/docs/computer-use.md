@@ -41,7 +41,7 @@ cell rebinds rather than re-observing from scratch. Bootstrap and act in the sam
 | `selectText` / `performSecondaryAction` | Reachable but the runtime answers `ACTION_UNAVAILABLE` |
 | `paste` rich formats (`md`, `html`) | Not implemented; `PasteOptions.format` is accepted and ignored — plain text only |
 | Launching a closed application | Not implemented — `getApp` binds an app that is running |
-| macOS | Outside the Linux/Windows release validation; permissions use the existing embedded-host route |
+| macOS | Runs in the same process as on Linux and Windows; needs the Accessibility and Screen Recording permissions of the app |
 
 A missing runtime, an unavailable operation and a denied permission are reported as
 such. None of them is reported as success.

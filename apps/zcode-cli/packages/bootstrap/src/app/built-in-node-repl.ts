@@ -41,11 +41,13 @@ export function resolveBuiltInNodeReplMcpServers(input: {
             ZCODE_CUA_PLUGIN_ROOT: cuaPackage.rootPath,
             // cua-driver 运行时开关（定向给官方 node_repl server，不进其它子进程）：
             // 修复：Windows 没有另一条装配路径，和 Linux 一样使用随包的同进程 SDK。
-            // macOS 仍由嵌入宿主铸造 socket，经 ZCODE_CUA_DRIVER_SOCKET 注入。
-            ...(process.platform === "linux" || process.platform === "win32"
-              ? { ZCODE_CUA_DRIVER_EMBEDDED: "1" }
-              : process.platform === "darwin" && process.env.ZCODE_CUA_DRIVER_SOCKET?.trim()
-                ? { ZCODE_CUA_DRIVER_SOCKET: process.env.ZCODE_CUA_DRIVER_SOCKET.trim() }
+            // 修复：macOS 原本等待嵌入宿主提供 socket，但没有任何代码启动它，开关打开后
+            // 引擎从未运行。没有 socket 时同样使用同进程 SDK；系统权限归属于应用本身，
+            // 因为子进程的责任进程就是启动它的应用。
+            ...(process.platform === "darwin" && process.env.ZCODE_CUA_DRIVER_SOCKET?.trim()
+              ? { ZCODE_CUA_DRIVER_SOCKET: process.env.ZCODE_CUA_DRIVER_SOCKET.trim() }
+              : ["darwin", "linux", "win32"].includes(process.platform)
+                ? { ZCODE_CUA_DRIVER_EMBEDDED: "1" }
                 : {}),
           }
         : {}),

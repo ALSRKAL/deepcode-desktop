@@ -1,3 +1,4 @@
+import { COMPUTER_TOOL_NAME } from "@zcode/shared/computer-tool";
 import { SessionEventType, type SessionEvent } from "@zcode/contracts";
 import type { ZCodeComputerUseOperationEvent } from "@zcode/shared";
 
@@ -62,7 +63,8 @@ export function mapComputerUseOperationEvent(
             turnId,
             toolCallId,
             toolName,
-            ...(toolName === "mcp__node_repl__js" && usesComputerUse(payload.input)
+            ...(toolName === COMPUTER_TOOL_NAME ||
+            (toolName === "mcp__node_repl__js" && usesComputerUse(payload.input))
               ? { computerUse: true as const }
               : {}),
           }

@@ -9,7 +9,10 @@
  * 本模块只管**申请**与**打开设置面板**。
  */
 
-const loadCuaDriverElectronEntry = () => import("@trycua/cua-driver/electron");
+import { loadCuaDriverEntry } from "./packaged-driver.js";
+
+const loadCuaDriverElectronEntry = () =>
+  loadCuaDriverEntry(() => import("@trycua/cua-driver/electron"), "electron");
 
 export async function loadMacOSPermissionHost(options = {}) {
   const load = options.load ?? loadCuaDriverElectronEntry;

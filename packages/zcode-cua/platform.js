@@ -11,6 +11,7 @@
  * client（cua-driver SDK / daemon connect）由宿主注入；缺失时保持 fail-closed。
  */
 
+import { loadCuaDriverEntry } from "./packaged-driver.js";
 import { execFileSync } from "node:child_process";
 
 import { createWaylandInputBackend } from "./compatible/backend.js";
@@ -185,18 +186,19 @@ export function assembleComputerUseRuntime({
       : undefined;
   return {
     path,
-    runtime: createComputerUseRuntime({ client: driverClient, compat: compatOptions }),
+    runtime: createComputerUseRuntime({
+      client: driverClient,
+      compat: compatOptions,
+      platform,
+      env,
+    }),
     requiresMacOsPermissions,
   };
 }
 
 async function loadCuaDriver() {
-  try {
-    const mod = await import("@trycua/cua-driver");
-    return mod?.CuaDriver;
-  } catch {
-    return undefined;
-  }
+  const mod = await loadCuaDriverEntry(() => import("@trycua/cua-driver"), "index");
+  return mod?.CuaDriver;
 }
 
 /**

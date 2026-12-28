@@ -1,4 +1,5 @@
 import { BROWSER_TOOL_NAME } from "@zcode/shared/browser-tool";
+import { COMPUTER_TOOL_NAME } from "@zcode/shared/computer-tool";
 import type { ContextBuilderConfig, ContextSection } from "./types.js";
 import { estimateTokens } from "./utils.js";
 
@@ -56,6 +57,15 @@ const BROWSER_GUIDANCE = [
   "  - In your final message, say what you saw working on the page in a short sentence. Leave the page open for the user.",
 ] as const;
 
+/** 用户开启 Computer Use 后才出现；没有边界时模型会用它代替命令和浏览器。 */
+const COMPUTER_GUIDANCE = [
+  `- You can operate the apps on the user's computer: \`${COMPUTER_TOOL_NAME}\`. The user sees every step on their own screen.`,
+  "  - Use it when the task needs a real app window: the user asks you to do something in an app, or you must try a desktop program you built. Do not use it for anything a command, a file edit or another tool can do, and use the browser tool for web pages.",
+  "  - Open the app first, act by element number or visible text, and read the result you get back before the next step. If a step does not work twice, look at a screenshot or try another way instead of repeating it.",
+  "  - The user is working on the same computer: keep to the app the task needs and leave their other windows and unsaved work alone. Ask before anything that sends, buys, deletes or cannot be undone. Leave passwords to the user.",
+  "  - In your final message, say what you did in the app and what it showed.",
+] as const;
+
 export function buildSessionGuidanceSection(toolNames: readonly string[], hasSkills = false): ContextSection | null {
   const tools = new Set(toolNames);
   const lines = ["# Session-specific guidance"];
@@ -82,6 +92,10 @@ export function buildSessionGuidanceSection(toolNames: readonly string[], hasSki
 
   if (tools.has(BROWSER_TOOL_NAME)) {
     lines.push(...BROWSER_GUIDANCE);
+  }
+
+  if (tools.has(COMPUTER_TOOL_NAME)) {
+    lines.push(...COMPUTER_GUIDANCE);
   }
 
   if (lines.length <= 1) {

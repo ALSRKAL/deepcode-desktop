@@ -3,6 +3,7 @@ import {
   BROWSER_TOOL_SHORT_NAME,
   parseBrowserToolInput,
 } from "@zcode/shared/browser-tool";
+import { COMPUTER_TOOL_SHORT_NAME } from "@zcode/shared/computer-tool";
 import { resolve } from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { INVALID_PARAMS, Server, type Tool } from "@modelcontextprotocol/server";
@@ -31,6 +32,7 @@ import {
   rememberPageUrl,
   toolError,
 } from "./browser-tool-call.js";
+import { computerTool, createComputerToolCalls } from "./computer-tool-call.js";
 import {
   createComputerUseBridgeGlobals,
   type ActiveCuaNodeReplCall,
@@ -43,6 +45,7 @@ import {
   installNodeReplShutdownTriggers,
 } from "./process-lifecycle.js";
 import { ProjectFileSites } from "./project-file-site.js";
+import { requestContextSchema } from "./request-context.js";
 import { toMcpRunResult } from "./result.js";
 import {
   JS_TOOL_DESCRIPTION,
@@ -68,23 +71,6 @@ const jsInputSchema = z
     title: z.string().min(1).max(120).optional(),
   })
   .strict();
-const requestContextSchema = z
-  .object({
-    parent_span_id: z.string().optional(),
-    runtime_scope: z.enum(["main", "subagent"]).default("main"),
-    session_id: z.string().trim().min(1).optional(),
-    span_id: z.string().optional(),
-    trace_id: z.string().optional(),
-    turn_id: z.string().optional(),
-    workspace_identity: z.string().optional(),
-    workspace_key: z.string().optional(),
-    workspace_path: z.string().optional(),
-    remote_session_id: z.string().optional(),
-    client_mode: z.string().optional(),
-    delivery_kind: z.string().optional(),
-  })
-  .passthrough();
-
 const tools: Tool[] = [
   {
     name: "js",
@@ -183,6 +169,7 @@ export function createNodeReplMcpRuntime(
 ): NodeReplMcpRuntime {
   const executeJs = input.executeJs ?? executeJsInWorker;
   const cuaRuntime = input.cuaRuntime;
+  const computerCalls = cuaRuntime ? createComputerToolCalls(cuaRuntime) : undefined;
   const cuaBroker = cuaRuntime
     ? createNodeReplCuaBroker({ runtime: cuaRuntime, platform: process.platform })
     : undefined;
@@ -215,7 +202,11 @@ export function createNodeReplMcpRuntime(
   );
 
   server.setRequestHandler("tools/list", async () => ({
-    tools: browserToolAvailable ? [browserTool, ...tools] : tools,
+    tools: [
+      ...(browserToolAvailable ? [browserTool] : []),
+      ...(computerCalls ? [computerTool] : []),
+      ...tools,
+    ],
   }));
   server.setRequestHandler("tools/call", async (request, extra) => {
     if (disposed) throw new Error("node_repl runtime is disposed");
@@ -281,6 +272,14 @@ export function createNodeReplMcpRuntime(
         }
       });
     }
+    if (name === COMPUTER_TOOL_SHORT_NAME && computerCalls) {
+      return await computerCalls.handle({
+        input: request.params.arguments,
+        requestMeta,
+        sessionKey,
+        signal: extra.mcpReq.signal,
+      });
+    }
     invalidParams(`Tool ${name} not found`);
   });
 
@@ -291,6 +290,7 @@ export function createNodeReplMcpRuntime(
       for (const controller of activeCalls) controller.abort();
       activeCalls.clear();
       queues.clear();
+      computerCalls?.dispose();
       projectFileSites.dispose();
       void cuaBroker?.close();
       void cuaRuntime?.dispose();

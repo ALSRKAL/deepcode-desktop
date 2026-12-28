@@ -22,6 +22,7 @@ import {
   normalizeReadFileStateMtimeMs,
 } from "../../tool/read-file-state.js";
 import { BROWSER_TOOL_NAME, BROWSER_TOOL_SERVER_NAME } from "@zcode/shared/browser-tool";
+import { COMPUTER_TOOL_NAME } from "@zcode/shared/computer-tool";
 import { resolveEnabledProjectMemoryRoot } from "../helpers/project-memory.js";
 import { buildContextHistoryEntries } from "./context-history-entries.js";
 import { resolveRuntimeEmbeddedSearchEnabled } from "./embedded-search-branch.js";
@@ -162,20 +163,38 @@ export function resolveGuidanceToolNames(
   model: Model | undefined,
 ): readonly string[] {
   const names = runtime.getTools(model).map((tool) => tool.name);
-  if (names.includes(BROWSER_TOOL_NAME) || !isBrowserToolExpected(runtime)) return names;
-  return [...names, BROWSER_TOOL_NAME];
+  // MCP 已完成注册后，工具表就是事实：没有注册成功的工具不能写进提示。
+  if (runtime.mcpToolsRegistered) return names;
+  const expected = [
+    ...(isBrowserToolExpected(runtime) ? [BROWSER_TOOL_NAME] : []),
+    ...(isComputerToolExpected(runtime) ? [COMPUTER_TOOL_NAME] : []),
+  ].filter((name) => !names.includes(name));
+  return expected.length > 0 ? [...names, ...expected] : names;
 }
 
 function isBrowserToolExpected(runtime: AgentRuntimeInternal): boolean {
-  const { config } = runtime;
-  // MCP 已完成注册后，工具表就是事实：没有注册成功的浏览器不能写进提示。
-  if (runtime.mcpToolsRegistered || !runtime.browserControlPort) return false;
-  if (config.runtimeFeatures?.browserUse !== true || config.mcp?.enabled === false) return false;
-  if (!config.mcp?.servers?.[BROWSER_TOOL_SERVER_NAME]) return false;
-  const allowed = config.toolAllowlist;
+  if (!runtime.browserControlPort || runtime.config.runtimeFeatures?.browserUse !== true) return false;
+  return isNodeReplConfigured(runtime) && isToolPermitted(runtime, BROWSER_TOOL_NAME);
+}
+
+/** 宿主只在启用 Computer Use 时把引擎开关交给 node_repl，所以它的环境就是启用状态。 */
+function isComputerToolExpected(runtime: AgentRuntimeInternal): boolean {
+  const server = runtime.config.mcp?.servers?.[BROWSER_TOOL_SERVER_NAME];
+  const env = server && "env" in server ? server.env : undefined;
+  if (!env?.ZCODE_CUA_DRIVER_EMBEDDED && !env?.ZCODE_CUA_DRIVER_SOCKET) return false;
+  return isNodeReplConfigured(runtime) && isToolPermitted(runtime, COMPUTER_TOOL_NAME);
+}
+
+function isNodeReplConfigured(runtime: AgentRuntimeInternal): boolean {
+  const { mcp } = runtime.config;
+  return mcp?.enabled !== false && Boolean(mcp?.servers?.[BROWSER_TOOL_SERVER_NAME]);
+}
+
+function isToolPermitted(runtime: AgentRuntimeInternal, name: string): boolean {
+  const { toolAllowlist, toolDisallowlist } = runtime.config;
   return (
-    (allowed === undefined || allowed.includes(BROWSER_TOOL_NAME)) &&
-    config.toolDisallowlist?.includes(BROWSER_TOOL_NAME) !== true
+    (toolAllowlist === undefined || toolAllowlist.includes(name)) &&
+    toolDisallowlist?.includes(name) !== true
   );
 }
 

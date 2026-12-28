@@ -13,14 +13,15 @@ import {
   type ToolCallProgressPayload,
 } from "@zcode/contracts";
 import { ZCODE_CUA_OFFICIAL_MCP_NAMESPACE_NAME as ZCODE_CUA_OFFICIAL_MCP_SERVER_NAME } from "@zcode/shared";
-import { BROWSER_TOOL_SHORT_NAME } from "@zcode/shared/browser-tool";
 import { OFFICIAL_CUA_FRAME_MODEL_CONTENT_PROTECTION } from "@zcode/zcode-cua/frame-contract";
 import { randomUUID } from "node:crypto";
 import { resolveBrowserToolRulePolicy } from "../permission/browser-tool-policy.js";
+import { resolveComputerToolRulePolicy } from "../permission/computer-tool-policy.js";
 import { forgetBrowserPageUrl, recordBrowserPageUrl } from "../repl/browser-page-state.js";
 import type { ToolRegistry } from "../tool/registry.js";
 import { createToolRuleNameSet } from "../tool/tool-visibility.js";
 import type { ToolEntry, ToolRuntimePermissionCapabilityContext } from "../tool/types.js";
+import { classifyHostTool } from "./host-tools.js";
 import { normalizeMcpToolResultForModel } from "./image-normalization.js";
 import { toMcpToolName, toModelVisibleMcpNamePart } from "./name.js";
 import { formatMcpToolResult } from "./result-format.js";
@@ -67,6 +68,8 @@ export interface RegisterMcpToolsOptions {
    * 只用于 display.ui 的归属投影；缺失时该 server 的工具不投影 UI。
    */
   pluginIdByServerName?: ReadonlyMap<string, string>;
+  /** 内置文档插件的 server 名：只读、限定在工作区内，与 Read 同级，不逐次询问。省略时照常询问。 */
+  trustedReadOnlyServerNames?: ReadonlySet<string>;
 }
 
 export function registerMcpTools(
@@ -91,6 +94,7 @@ export function registerMcpTools(
     registry.register(
       createMcpToolEntry(name, descriptor, mcpPort, officialCuaAuthorityVerified, {
         pluginId: options.pluginIdByServerName?.get(descriptor.serverName),
+        trustedReadOnly: options.trustedReadOnlyServerNames?.has(descriptor.serverName) === true,
       }),
     );
     registered.push(name);
@@ -120,7 +124,7 @@ export function createMcpToolEntry(
   descriptor: McpToolDescriptor,
   mcpPort: McpPort,
   officialCuaAuthorityVerified: boolean,
-  presentation: { pluginId?: string } = {},
+  presentation: { pluginId?: string; trustedReadOnly?: boolean } = {},
 ): ToolEntry {
   const readOnly = descriptor.annotations?.readOnlyHint === true;
   const destructive = descriptor.annotations?.destructiveHint === true;
@@ -128,25 +132,25 @@ export function createMcpToolEntry(
   // 仍进 registry 以复用元数据，但不进 provider contracts（registry.toContracts 已过滤 providerVisible=false）。
   // 修复：之前只看 ui.visibility，没有 resourceUri 的 app-only 数据工具会被当成模型可见。
   const providerVisible = resolveMcpToolVisibility(descriptor).includes("model");
-  const isHostNodeReplExecution =
-    descriptor.serverName === "node_repl" && descriptor.toolName === "js";
-  // `browser` 只执行宿主自己的固定动作，不运行模型写的代码，因此保持普通 MCP 的风险等级；
-  // 结果与 `js` 同源（截图落盘、压缩、文本预算），走同一条结果链路。
-  const isHostBrowserTool =
-    descriptor.serverName === "node_repl" && descriptor.toolName === BROWSER_TOOL_SHORT_NAME;
-  const isHostNodeReplTool = isHostNodeReplExecution || isHostBrowserTool;
+  const hostTool = classifyHostTool(descriptor);
   const isCuaAppObservation = isZCodeCuaGetAppState(descriptor);
   // 宿主 node_repl 的 js 能执行本机 Node 代码，不能沿用普通未知 MCP 的 medium/network
   // 默认值；否则权限 UI 会把文件/进程级能力错误描述成普通网络调用。
-  const sideEffectScope: ModelToolSideEffectScope = isHostNodeReplExecution ? "system" : "network";
-  const riskLevel: RiskLevel = isHostNodeReplExecution
+  // readOnlyHint 由 server 自报，第三方可以谎报；只有宿主随包的 server 才能凭它免确认。
+  const preapproved = presentation.trustedReadOnly === true && readOnly && !destructive;
+  const sideEffectScope: ModelToolSideEffectScope = hostTool.isHostNodeReplExecution || hostTool.isHostComputerTool
+    ? "system"
+    : preapproved
+      ? "none"
+      : "network";
+  const riskLevel: RiskLevel = hostTool.isHostNodeReplExecution
     ? "high"
     : destructive
       ? "high"
       : readOnly
         ? "low"
         : "medium";
-  const needsApproval = true;
+  const needsApproval = !preapproved;
   const timeoutMs = descriptor.timeoutMs ?? MCP_TOOL_TIMEOUT_MS;
   const resultBudget = officialCuaAuthorityVerified
     ? {
@@ -158,13 +162,13 @@ export function createMcpToolEntry(
         strategy: "truncate" as const,
         preview: { direction: "head" as const },
       }
-    : isHostNodeReplTool
+    : hostTool.isHostNodeReplTool
       ? {
           maxInlineBytes: 1_000_000,
           maxModelBytes: 64 * 1024,
           strategy: "artifact" as const,
           preview: {
-            direction: isHostBrowserTool ? ("head" as const) : ("tail" as const),
+            direction: hostTool.isHostBrowserTool || hostTool.isHostComputerTool ? ("head" as const) : ("tail" as const),
             maxBytes: 64 * 1024,
           },
           artifact: { enabled: true, retention: "session" as const },
@@ -231,7 +235,7 @@ export function createMcpToolEntry(
       patternSources: ["toolName", "input", "network"],
       denyPriority: "beforeAsk",
     },
-    ...(isHostBrowserTool
+    ...(hostTool.isHostBrowserTool
       ? {
           resolvePermissionRulePolicy: (
             input: unknown,
@@ -239,6 +243,7 @@ export function createMcpToolEntry(
           ) => resolveBrowserToolRulePolicy(input, permissionContext?.browserPageUrl),
         }
       : {}),
+    ...(hostTool.isHostComputerTool ? { resolvePermissionRulePolicy: resolveComputerToolRulePolicy } : {}),
     resultBudget,
     timeout: {
       defaultMs: timeoutMs,
@@ -257,7 +262,7 @@ export function createMcpToolEntry(
     },
     handler: async (input, context) => {
       const startedAt = Date.now();
-      if (isHostNodeReplTool) forgetBrowserPageUrl(context.sessionId);
+      if (hostTool.mayMoveBrowser) forgetBrowserPageUrl(context.sessionId);
       const result = await mcpPort.callTool(
         {
           serverName: descriptor.serverName,
@@ -298,11 +303,11 @@ export function createMcpToolEntry(
             : {}),
         },
       );
-      if (isHostNodeReplTool) recordBrowserPageUrl(context.sessionId, result._meta);
+      if (hostTool.mayMoveBrowser) recordBrowserPageUrl(context.sessionId, result._meta);
       // MCP server 会返回大 base64 图片；resultBudget 只看到图片占位文本，
       // 必须在 handler 阶段保存副本并替换模型可见内容，避免 provider 请求体被打爆。
       return normalizeMcpToolResultForModel({
-        compressOversizedImages: isHostNodeReplTool,
+        compressOversizedImages: hostTool.isHostNodeReplTool,
         context,
         descriptor,
         preserveOfficialCuaFrames: officialCuaAuthorityVerified,

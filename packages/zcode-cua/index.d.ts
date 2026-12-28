@@ -85,7 +85,12 @@ export interface ComputerUseRuntimeOptions {
   /** 兼容旧装配点；本次改造后未使用。 */
   refreshMarkerPath?: string;
   env?: Record<string, string | undefined>;
+  /** 默认 `process.platform`；决定文字输入方式和主修饰键。 */
+  platform?: string;
 }
+
+/** 终端类应用：命令必须走 Bash 的授权，不能经桌面操作输入。 */
+export declare function isTerminalAppName(name: string | undefined): boolean;
 
 export declare const UNAVAILABLE_TEXT: string;
 

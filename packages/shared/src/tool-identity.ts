@@ -23,6 +23,7 @@ export const ZCODE_KNOWN_TOOL_NAMES = [
   "js_add_node_module_dir",
   "mcp__node_repl__js",
   "mcp__node_repl__browser",
+  "mcp__node_repl__computer",
   "mcp__node_repl__js_reset",
   "mcp__node_repl__js_add_node_module_dir",
   "Agent",
@@ -86,6 +87,7 @@ const TOOL_FAMILY_BY_NAME: Record<ZCodeKnownToolName, ZCodeToolFamily> = {
   // 若这里只登记旧 built-in 名称，专用 REPL renderer 会退回 unknown fallback。
   mcp__node_repl__js: "node-repl",
   mcp__node_repl__browser: "node-repl",
+  mcp__node_repl__computer: "node-repl",
   mcp__node_repl__js_reset: "node-repl",
   mcp__node_repl__js_add_node_module_dir: "node-repl",
   Agent: "agent",

@@ -14,3 +14,4 @@ export {
   projectDriverError,
   projectToolResult,
 } from "./runtime.js";
+export { isTerminalAppName } from "./text-input.js";

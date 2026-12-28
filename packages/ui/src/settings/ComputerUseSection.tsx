@@ -117,7 +117,10 @@ export function ComputerUseSection({
   const initializePlugins = usePluginManagementStore((state) => state.initialize);
   const togglingPluginId = usePluginManagementStore((state) => state.togglingPluginId);
   const cuaPlugin = plugins.find((plugin) => plugin.id === ZCODE_CUA_OFFICIAL_PLUGIN_ID);
-  const cuaEnabled = cuaPlugin?.enabled ?? false;
+  // 修复：首次启动时插件列表要好几秒才加载完，此时点击开关已经生效，界面却仍显示「关」，
+  // 用户再点一次就真的关掉了。保存期间始终显示用户刚选的状态。
+  const [requestedEnabled, setRequestedEnabled] = useState<boolean | null>(null);
+  const cuaEnabled = requestedEnabled ?? cuaPlugin?.enabled ?? false;
   const cuaToggling = togglingPluginId === ZCODE_CUA_OFFICIAL_PLUGIN_ID;
 
   const initRef = useRef(false);
@@ -220,6 +223,7 @@ export function ComputerUseSection({
       if (!pluginManagementService) return;
       const operationGeneration = ++pluginToggleGenerationRef.current;
       const operationContextKey = pluginToggleContextKey;
+      setRequestedEnabled(next);
       // 切换 zcode-cua 插件 = 同步其 MCP server + skill 一起启用/禁用。
       const completed = await runAfterSuccessfulPluginEnabledChange({
         submit: () => setPluginEnabled(ZCODE_CUA_OFFICIAL_PLUGIN_ID, next, pluginManagementService),
@@ -238,6 +242,9 @@ export function ComputerUseSection({
           }
         },
       });
+      if (mountedRef.current && pluginToggleGenerationRef.current === operationGeneration) {
+        setRequestedEnabled(null);
+      }
       if (!completed && mountedRef.current) {
         const message = usePluginManagementStore.getState().error;
         if (message) {

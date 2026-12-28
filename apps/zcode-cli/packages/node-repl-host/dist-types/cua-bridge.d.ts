@@ -24,4 +24,5 @@ export declare function createComputerUseBridgeGlobals(input: {
     session: () => NodeReplSession;
     documentationRoot: string;
 }): Record<PropertyKey, unknown>;
+export declare function cuaRequestContext(meta: NodeReplRequestMeta): Record<string, unknown>;
 //# sourceMappingURL=cua-bridge.d.ts.map

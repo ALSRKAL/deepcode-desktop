@@ -8,36 +8,40 @@ const context = { sessionId: "fixture", runtimeScope: "main", workspaceKey: "fix
 async function fixture() {
   let serial = 0;
   const calls = [];
-  const runtime = createCuaDriverRuntime({
-    async callTool(tool, json) {
-      const args = JSON.parse(json);
-      calls.push({ tool, args });
-      if (tool !== "get_window_state") return { isError: false, text: "ok" };
-      const snapshot = `snapshot-${++serial}`;
-      return {
-        isError: false,
-        text: '[7] entry "Message"',
-        images: args.include_screenshot ? [{ mimeType: "image/png", dataBase64: "fixture" }] : [],
-        structuredJson: JSON.stringify({
-          snapshot_id: snapshot,
-          frame_id: `raster-${serial}`,
-          window_id: 10,
-          app_name: "Fixture",
-          screenshot_width: 100,
-          screenshot_height: 80,
-          window_bounds: { x: 200, y: 100, width: 100, height: 80 },
-          elements: [
-            {
-              element_index: 7,
-              element_token: `${snapshot}:7`,
-              label: "Message",
-              frame: { x: 210, y: 120, w: 20, h: 10 },
-            },
-          ],
-        }),
-      };
+  const runtime = createCuaDriverRuntime(
+    {
+      async callTool(tool, json) {
+        const args = JSON.parse(json);
+        calls.push({ tool, args });
+        if (tool !== "get_window_state") return { isError: false, text: "ok" };
+        const snapshot = `snapshot-${++serial}`;
+        return {
+          isError: false,
+          text: '[7] entry "Message"',
+          images: args.include_screenshot ? [{ mimeType: "image/png", dataBase64: "fixture" }] : [],
+          structuredJson: JSON.stringify({
+            snapshot_id: snapshot,
+            frame_id: `raster-${serial}`,
+            window_id: 10,
+            app_name: "Fixture",
+            screenshot_width: 100,
+            screenshot_height: 80,
+            window_bounds: { x: 200, y: 100, width: 100, height: 80 },
+            elements: [
+              {
+                element_index: 7,
+                element_token: `${snapshot}:7`,
+                label: "Message",
+                frame: { x: 210, y: 120, w: 20, h: 10 },
+              },
+            ],
+          }),
+        };
+      },
+      // Linux 的文字输入改走剪贴板（text-input.test.mjs 覆盖）；这里验证直接输入的目标传递。
     },
-  });
+    { platform: "darwin" },
+  );
   const execute = (toolName, args = {}) =>
     runtime.execute({ toolName, arguments: { ...scope, ...args }, context });
   const globals = { process: { platform: "linux" }, nodeRepl: { write() {}, emitImage() {} } };

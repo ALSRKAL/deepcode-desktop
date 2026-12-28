@@ -42,6 +42,7 @@ import { SkillToolCallBlock } from "@/ToolCallBlocks/renderers/skill.js";
 import {
   describeBrowserPermission,
   readBrowserPermissionSite,
+  readComputerPermissionApp,
   type BrowserPermissionPresentation,
 } from "@/lib/browserPermission.js";
 import { resolveToolCallIdentity } from "@/lib/toolIdentity.js";
@@ -52,11 +53,13 @@ import { isSaveWorkflowToolCall } from "@/lib/workflowToolNames.js";
 import { useZCodeStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { useZCodeIntl } from "./i18n/IntlProvider.js";
-import { GlobeIcon, Info, LoaderIcon, WrenchIcon } from "lucide-react";
+import { GlobeIcon, Info, LoaderIcon, MonitorIcon, WrenchIcon } from "lucide-react";
 
 const MCP_PERMISSION_TOOL_ICON = <WrenchIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
 const BROWSER_PERMISSION_ICON = <GlobeIcon className="size-4 shrink-0 text-foreground-subtle" />;
+
+const COMPUTER_PERMISSION_ICON = <MonitorIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
 type PermissionBlockKind =
   | "edit"
@@ -441,20 +444,31 @@ function BrowserPermissionBlock({
   toolId: string;
 }) {
   const { intl } = useZCodeIntl();
+  // 网址和应用名在阿拉伯语句子里要整体隔离，否则端口和点会被重新排序。
   const label =
     presentation.kind === "script"
       ? intl.formatMessage({ id: "chat.permission.browser.script" })
-      : presentation.site
+      : presentation.kind === "computer"
         ? intl.formatMessage(
-            { id: "chat.permission.browser.useOn" },
-            // 网址在阿拉伯语句子里要整体隔离，否则端口和点会被重新排序。
-            { site: `\u2068${presentation.site}\u2069` },
+            { id: "chat.permission.computer.use" },
+            { app: `\u2068${presentation.app ?? ""}\u2069` },
           )
-        : intl.formatMessage({ id: "chat.permission.browser.use" });
+        : presentation.site
+          ? intl.formatMessage(
+              { id: "chat.permission.browser.useOn" },
+              { site: `\u2068${presentation.site}\u2069` },
+            )
+          : intl.formatMessage({ id: "chat.permission.browser.use" });
+  const icon =
+    presentation.kind === "browser"
+      ? BROWSER_PERMISSION_ICON
+      : presentation.kind === "computer"
+        ? COMPUTER_PERMISSION_ICON
+        : MCP_PERMISSION_TOOL_ICON;
   return (
     <ToolLayout
       toolId={toolId}
-      icon={presentation.kind === "browser" ? BROWSER_PERMISSION_ICON : MCP_PERMISSION_TOOL_ICON}
+      icon={icon}
       showIcon
       canToggle={false}
       kindLabel={label}
@@ -816,20 +830,28 @@ export function PermissionDialog({
                 // 会被错误压成两条一模一样的“始终允许”。
                 const preferOptionName = shouldPreferPermissionOptionName(option);
                 const browserSite = readBrowserPermissionSite(option);
+                const computerApp = readComputerPermissionApp(option);
                 const label = browserSite
                   ? intl.formatMessage(
                       { id: "chat.permission.browser.allowOnSite" },
                       { site: `\u2068${browserSite}\u2069` },
                     )
-                  : ((labelMessageId === "chat.permission.allowCommand"
-                      ? fallbackLabel
-                      : knownNameLabel) ??
-                    (preferOptionName ? option.name : (fallbackLabel ?? option.name)));
+                  : computerApp
+                    ? intl.formatMessage(
+                        { id: "chat.permission.computer.allowApp" },
+                        { app: `\u2068${computerApp}\u2069` },
+                      )
+                    : ((labelMessageId === "chat.permission.allowCommand"
+                        ? fallbackLabel
+                        : knownNameLabel) ??
+                      (preferOptionName ? option.name : (fallbackLabel ?? option.name)));
                 const description = browserSite
                   ? intl.formatMessage({ id: "chat.permission.browser.allowOnSite.description" })
-                  : (preferOptionName && !knownNameLabel) || !descriptionMessageId
-                    ? null
-                    : intl.formatMessage({ id: descriptionMessageId });
+                  : computerApp
+                    ? intl.formatMessage({ id: "chat.permission.computer.allowApp.description" })
+                    : (preferOptionName && !knownNameLabel) || !descriptionMessageId
+                      ? null
+                      : intl.formatMessage({ id: descriptionMessageId });
                 const ruleScopes =
                   getPermissionOptionDisplayKind(option.kind) === "allowAlways"
                     ? readPermissionRuleScopes(option)
