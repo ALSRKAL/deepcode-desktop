@@ -11,6 +11,7 @@ vi.mock("electron", () => ({
   BrowserWindow: { getAllWindows: () => [] },
   ipcMain: { handle: vi.fn(), removeHandler: vi.fn() },
   shell: { openExternal: vi.fn() },
+  systemPreferences: {},
 }));
 
 const { createDeepCodeAccount, isSafePortalPath, DEEPCODE_SESSION_CREDENTIAL_KEY } = await import(
@@ -64,6 +65,7 @@ function harness(gatewayResponse: () => Response = () => Response.json(STATUS)) 
         gatewayBaseUrl: GATEWAY,
       });
     }
+    if (url === `${GATEWAY}/audio/transcriptions`) return Response.json({ text: "مرحبا" });
     if (url === `${GATEWAY}/subscription/status`) return gatewayResponse();
     if (url === `${WEB}/api/desktop/device`) return new Response(null, { status: 204 });
     return new Response(null, { status: 404 });
@@ -88,6 +90,27 @@ async function settle() {
 }
 
 describe("DeepCode account (main process)", () => {
+  it("sends a recording with the device key and returns only the text", async () => {
+    const h = harness();
+    const audio = new Uint8Array([1, 2, 3]).buffer;
+    expect(await h.account.transcribe(audio, "audio/webm")).toEqual({ ok: false, code: "signed_out" });
+    h.credentials.data.set("deepcode.deviceKey", KEY);
+    h.credentials.data.set(
+      DEEPCODE_SESSION_CREDENTIAL_KEY,
+      JSON.stringify({ gatewayBaseUrl: GATEWAY, user: { id: "u" }, plan: { id: "p" } }),
+    );
+    expect(await h.account.transcribe(audio, "audio/webm;codecs=opus")).toEqual({ ok: true, text: "مرحبا" });
+    const sent = h.calls.find((c) => c.url === `${GATEWAY}/audio/transcriptions`)!;
+    expect(sent.init?.headers).toMatchObject({
+      authorization: `Bearer ${KEY}`,
+      "content-type": "audio/webm;codecs=opus",
+    });
+    const before = h.calls.length;
+    expect(await h.account.transcribe("x", "audio/webm")).toEqual({ ok: false, code: "bad_request" });
+    expect(await h.account.transcribe(audio, "text/html")).toEqual({ ok: false, code: "bad_request" });
+    expect(h.calls).toHaveLength(before);
+  });
+
   it("signs in through the browser, stores the key only in credentials, and reports state without the key", async () => {
     const h = harness();
     await h.account.startSignIn();

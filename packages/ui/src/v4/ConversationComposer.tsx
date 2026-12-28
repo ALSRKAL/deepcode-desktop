@@ -154,6 +154,7 @@ import { useOpenPptxElementReference } from "@/v4/composer/useOpenPptxElementRef
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import { useConversationSelectionReferences } from "@/v4/composer/useConversationSelectionReferences.js";
 import { ConversationBackgroundWorkTrigger } from "@/v4/composer/ConversationBackgroundWorkTrigger.js";
+import { VoiceInputControl } from "@/voice-input/VoiceInputControl.js";
 import { V4ComposerCuaEntry } from "@/v4/composer/V4ComposerCuaEntry.js";
 import {
   V4ComposerModeSwitch,
@@ -1954,6 +1955,10 @@ function ConversationComposerImpl({
       onSelectModel(nextProvider, nextModel, sourceModel),
     [onSelectModel],
   );
+  const handleDictatedText = useCallback(
+    (text: string) => inputApiRef.current?.insertDictatedText(text),
+    [],
+  );
   const submitControlNode = useMemo(
     () => (
       <div className="flex min-w-0 items-center gap-1">
@@ -1980,6 +1985,11 @@ function ConversationComposerImpl({
             onSendCompressionCommand={onSendCompressionCommand}
           />
         </span>
+        <VoiceInputControl
+          scope={sessionId ?? null}
+          disabled={disabled}
+          onText={handleDictatedText}
+        />
         {showStopControl ? (
           <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
             <Button
@@ -2026,6 +2036,7 @@ function ConversationComposerImpl({
       draftConfig,
       draftMode,
       handleStopClick,
+      handleDictatedText,
       handleSendButtonClick,
       handleConfigPickerOpenChange,
       mode,

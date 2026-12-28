@@ -29,6 +29,7 @@ export type ShortcutCommandId =
   | "openModelMenu"
   | "cycleSessionMode"
   | "cycleThoughtLevel"
+  | "voiceInput"
   | "newTask"
   | "openWorkspace"
   | "closeActiveContext"
@@ -84,6 +85,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "openModelMenu", channel: "window", defaultBindings: ["Ctrl+m"] },
   { id: "cycleSessionMode", channel: "window", defaultBindings: ["Ctrl+Shift+m"] },
   { id: "cycleThoughtLevel", channel: "window", defaultBindings: ["Ctrl+t"] },
+  // 语音输入：按一次开始，再按一次结束；由输入框的麦克风按钮消费。
+  { id: "voiceInput", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+d"] },
   { id: "newTask", channel: "menu", defaultBindings: ["CmdOrCtrl+n"] },
   { id: "openWorkspace", channel: "menu", defaultBindings: ["CmdOrCtrl+o"] },
   { id: "closeActiveContext", channel: "menu", defaultBindings: ["CmdOrCtrl+w"] },

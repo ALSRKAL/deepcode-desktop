@@ -427,6 +427,10 @@ export const PlatformChannels = {
   DeepCodeSignOut: "deepcode:sign-out",
   /** Renderer → Main：main 持密钥代查 GET /v1/subscription/status */
   DeepCodeFetchSubscriptionStatus: "deepcode:fetch-subscription-status",
+  /** Renderer → Main：语音输入前向系统申请麦克风（macOS） */
+  DeepCodeRequestMicrophone: "deepcode:request-microphone",
+  /** Renderer → Main：main 持密钥把录音转成文字 */
+  DeepCodeTranscribe: "deepcode:transcribe",
   /** Renderer → Main：在系统浏览器打开门户同源路径 */
   DeepCodeOpenPortal: "deepcode:open-portal",
   /** Main → Renderer：账号状态变化（登录完成/登出/密钥被撤销） */

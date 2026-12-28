@@ -10,6 +10,7 @@
  */
 import { hostname } from "node:os";
 import { machineFingerprint } from "./machineFingerprint.js";
+import { requestMicrophone, transcribeRecording } from "./deepcodeTranscription.js";
 import { BrowserWindow, ipcMain, shell } from "electron";
 import {
   DEEPCODE_DEVICE_CREDENTIAL_KEY,
@@ -21,6 +22,7 @@ import {
   PlatformChannels,
   type DeepCodeAuthState,
   type DeepCodeSubscriptionStatusResult,
+  type DeepCodeTranscriptionResult,
 } from "@zcode/shared";
 
 /** 非秘密的会话摘要（用户/计划/网关地址），重启后恢复 HUD 用。 */
@@ -55,6 +57,7 @@ export interface DeepCodeAccount {
   startSignIn(): Promise<void>;
   signOut(): Promise<void>;
   fetchSubscriptionStatus(): Promise<DeepCodeSubscriptionStatusResult>;
+  transcribe(audio: unknown, mimeType: unknown): Promise<DeepCodeTranscriptionResult>;
   openPortal(path: string): Promise<void>;
   /** handleDeepLink 的 onAuthCallback：同步返回“已消化”，兑换异步完成。 */
   handleAuthCallback(url: URL): boolean;
@@ -229,6 +232,14 @@ export function createDeepCodeAccount(deps: DeepCodeAccountDeps): DeepCodeAccoun
       return { ok: false, code, ...(body?.error?.renewUrl ? { renewUrl: body.error.renewUrl } : {}) };
     },
 
+    async transcribe(audio, mimeType) {
+      const apiKey = await deps.credentials.load(DEEPCODE_DEVICE_CREDENTIAL_KEY);
+      const session = await loadSession();
+      if (!apiKey || !session) return { ok: false, code: "signed_out" };
+      const { gatewayBaseUrl } = session;
+      return transcribeRecording({ fetchImpl, gatewayBaseUrl, apiKey, audio, mimeType });
+    },
+
     async openPortal(path: string) {
       if (!isSafePortalPath(path)) {
         deps.logger.warn("[deepcode] refused portal path");
@@ -249,6 +260,10 @@ export function registerDeepCodeAccountIpc(account: DeepCodeAccount): () => void
   ipcMain.handle(PlatformChannels.DeepCodeFetchSubscriptionStatus, () =>
     account.fetchSubscriptionStatus(),
   );
+  ipcMain.handle(PlatformChannels.DeepCodeRequestMicrophone, () => requestMicrophone());
+  ipcMain.handle(PlatformChannels.DeepCodeTranscribe, (_event, audio: unknown, mimeType: unknown) =>
+    account.transcribe(audio, mimeType),
+  );
   ipcMain.handle(PlatformChannels.DeepCodeOpenPortal, (_event, path: unknown) =>
     typeof path === "string" ? account.openPortal(path) : undefined,
   );
@@ -258,6 +273,8 @@ export function registerDeepCodeAccountIpc(account: DeepCodeAccount): () => void
       PlatformChannels.DeepCodeStartSignIn,
       PlatformChannels.DeepCodeSignOut,
       PlatformChannels.DeepCodeFetchSubscriptionStatus,
+      PlatformChannels.DeepCodeRequestMicrophone,
+      PlatformChannels.DeepCodeTranscribe,
       PlatformChannels.DeepCodeOpenPortal,
     ]) {
       ipcMain.removeHandler(channel);

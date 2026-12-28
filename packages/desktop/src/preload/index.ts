@@ -9,6 +9,7 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import type {
   DeepCodeAuthState,
   DeepCodeSubscriptionStatusResult,
+  DeepCodeTranscriptionResult,
   WebRemoteControlResetPairingRequest,
   WebRemoteControlStartRequest,
   WebRemoteControlStatusSnapshot,
@@ -558,6 +559,10 @@ contextBridge.exposeInMainWorld("zcode", {
     signOut: (): Promise<void> => ipcRenderer.invoke(PlatformChannels.DeepCodeSignOut),
     fetchSubscriptionStatus: (): Promise<DeepCodeSubscriptionStatusResult> =>
       ipcRenderer.invoke(PlatformChannels.DeepCodeFetchSubscriptionStatus),
+    requestMicrophone: (): Promise<boolean> =>
+      ipcRenderer.invoke(PlatformChannels.DeepCodeRequestMicrophone),
+    transcribe: (audio: ArrayBuffer, mimeType: string): Promise<DeepCodeTranscriptionResult> =>
+      ipcRenderer.invoke(PlatformChannels.DeepCodeTranscribe, audio, mimeType),
     openPortal: (path: string): Promise<void> =>
       ipcRenderer.invoke(PlatformChannels.DeepCodeOpenPortal, path),
     onAuthChanged: (callback: (state: DeepCodeAuthState) => void): (() => void) => {

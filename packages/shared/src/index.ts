@@ -154,6 +154,7 @@ export type {
   DeepCodeAccountBridge,
   DeepCodeAuthState,
   DeepCodeSubscriptionStatusResult,
+  DeepCodeTranscriptionResult,
   CancelPendingRemoteConnectionRequest,
   BindRemoteWorkspaceSessionContextRequest,
   BotRemoteWorkspaceReconnectedEvent,

@@ -446,12 +446,18 @@ export type DeepCodeSubscriptionStatusResult =
   | { ok: true; status: unknown; receivedAt: number }
   | { ok: false; code: string; renewUrl?: string };
 
+/** 语音转文字的结果；code 是网关错误码或 signed_out / network_error。 */
+export type DeepCodeTranscriptionResult = { ok: true; text: string } | { ok: false; code: string };
+
 /** Desktop 专属：DeepCode 订阅账号桥（Web fallback 不提供）。 */
 export interface DeepCodeAccountBridge {
   getAuthState(): Promise<DeepCodeAuthState>;
   startSignIn(): Promise<void>;
   signOut(): Promise<void>;
   fetchSubscriptionStatus(): Promise<DeepCodeSubscriptionStatusResult>;
+  /** 语音输入（docs/specs/voice-input.md）。返回系统是否允许使用麦克风。 */
+  requestMicrophone?(): Promise<boolean>;
+  transcribe?(audio: ArrayBuffer, mimeType: string): Promise<DeepCodeTranscriptionResult>;
   /** 仅接受以 `/` 开头的门户同源路径。 */
   openPortal(path: string): Promise<void>;
   onAuthChanged(handler: (state: DeepCodeAuthState) => void): () => void;

@@ -59,6 +59,7 @@ import { logger } from "./logger.js";
 
 import { navigatePromptHistory } from "./lib/promptHistory.js";
 import type { MentionItemData } from "@/mentions/mentionTypes.js";
+import { insertDictatedText } from "@/voice-input/insertDictatedText.js";
 import type { ComposerMentionPrefill } from "@/store/zcodeSessionStoreTypes.js";
 
 /** 旧 useChatComposer 已删；粘贴事件收口为最小结构类型（ClipboardEvent 结构兼容）。 */
@@ -75,6 +76,8 @@ export interface LexicalChatInputHandle {
   getMarkdown: () => string;
   getText: () => string;
   appendText: (text: string) => void;
+  /** 语音输入：放在光标处。 */
+  insertDictatedText: (text: string) => void;
   appendFileMention: (
     label: string,
     value: string,
@@ -1275,6 +1278,7 @@ function EditorApiPlugin({
       getMarkdown: () => getEditorMarkdown(editor.getEditorState()),
       getText: () => getEditorMarkdown(editor.getEditorState()),
       appendText: (text: string) => appendEditorPlainText(editor, text),
+      insertDictatedText: (text: string) => insertDictatedText(editor, text),
       appendFileMention: (
         label: string,
         value: string,
