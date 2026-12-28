@@ -22,6 +22,10 @@ const BASE_ENV_PASSTHROUGH = [
   "XAUTHORITY",
   "XDG_RUNTIME_DIR",
   "DBUS_SESSION_BUS_ADDRESS",
+  // 会话总线是真实桌面的：缺少桌面名称时 cua-driver 会在 GNOME 上启动 Orca，开始朗读用户屏幕。
+  "XDG_CURRENT_DESKTOP",
+  "XDG_SESSION_DESKTOP",
+  "DESKTOP_SESSION",
   "WAYLAND_DISPLAY",
   "SYSTEMROOT",
   "WINDIR",

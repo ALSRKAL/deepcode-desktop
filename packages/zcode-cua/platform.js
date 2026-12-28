@@ -120,12 +120,25 @@ export function createCompatRuntimeOptions({ client, helper } = {}) {
 }
 
 /**
+ * 环境里没有桌面名称时，cua-driver 会按“未知桌面”打开 `ScreenReaderEnabled`；
+ * 若实际是 GNOME，会话服务把它当成用户请求并启动 Orca，电脑开始朗读屏幕，且该设置会一直保留。
+ * 修复：名称缺失时只发布 `IsEnabled`。桌面名称已知时仍由 cua-driver 自行判断；用户显式设置优先。
+ */
+function ensureQuietAccessibility({ platform, env }) {
+  if (platform !== "linux" || !env) return;
+  if (env.CUA_DRIVER_RS_A11Y_ADVERTISE_MODE || env.CUA_DRIVER_RS_DISABLE_A11Y_ADVERTISE) return;
+  if (env.XDG_CURRENT_DESKTOP || env.XDG_SESSION_DESKTOP || env.DESKTOP_SESSION) return;
+  env.CUA_DRIVER_RS_A11Y_ADVERTISE_MODE = "is_enabled_only";
+}
+
+/**
  * Linux Wayland 会话必须显式打开 cua-driver 的 Wayland 窗口后端。
  * 否则 `list_windows` / `get_app_state` 只能枚举 XWayland 窗口，原生 Wayland
  * 应用（如 GNOME Calculator）不可见。X11 会话不设置，避免强制走 Wayland。
  * 该环境变量由 cua-driver 原生库在初始化时读取，故必须在 import SDK 之前生效。
  */
 function ensureDriverWindowBackend({ platform, env }) {
+  ensureQuietAccessibility({ platform, env });
   if (platform !== "linux" || !env || env.CUA_DRIVER_RS_ENABLE_WAYLAND) return;
   const wayland = env.XDG_SESSION_TYPE === "wayland" || Boolean(env.WAYLAND_DISPLAY);
   if (wayland) env.CUA_DRIVER_RS_ENABLE_WAYLAND = "1";

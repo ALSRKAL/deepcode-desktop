@@ -65,6 +65,9 @@ Rules:
   permission belongs to the app, which is the responsible process of its children.
 - Linux typing pastes through the clipboard and puts the previous text back. When the clipboard holds
   something that is not text, or cannot be used, plain ASCII falls back to direct typing.
+- Linux never turns the desktop's screen reader on. The driver decides by desktop name; when the
+  environment names no desktop, the runtime asks it to publish only the general accessibility flag, because
+  on GNOME the screen-reader flag starts Orca, which reads the screen aloud and stays on.
 - Linux apps are started by the runtime itself (`gtk-launch`, then the listed command), detached and with
   a clean environment. The engine started them with closed standard streams, so the display connection
   took number 2 and the app's first warning broke it. `ELECTRON_RUN_AS_NODE` never reaches a started app.

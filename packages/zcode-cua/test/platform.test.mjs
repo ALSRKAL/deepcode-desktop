@@ -177,6 +177,26 @@ test("已显式设置的驱动后端变量不被覆盖", () => {
   assert.equal(env.CUA_DRIVER_RS_ENABLE_WAYLAND, "0");
 });
 
+test("缺少桌面名称时不打开屏幕朗读开关", () => {
+  const env = { XDG_SESSION_TYPE: "x11" };
+  assembleComputerUseRuntime({ platform: "linux", env, client: makeClient() });
+  assert.equal(env.CUA_DRIVER_RS_A11Y_ADVERTISE_MODE, "is_enabled_only");
+});
+
+test("桌面名称已知、已显式设置或非 Linux 时不改写无障碍模式", () => {
+  for (const [platform, extra, expected] of [
+    ["linux", { XDG_CURRENT_DESKTOP: "ubuntu:GNOME" }, undefined],
+    ["linux", { DESKTOP_SESSION: "xfce" }, undefined],
+    ["linux", { CUA_DRIVER_RS_A11Y_ADVERTISE_MODE: "all" }, "all"],
+    ["linux", { CUA_DRIVER_RS_DISABLE_A11Y_ADVERTISE: "1" }, undefined],
+    ["win32", {}, undefined],
+  ]) {
+    const env = { XDG_SESSION_TYPE: "x11", ...extra };
+    assembleComputerUseRuntime({ platform, env, client: makeClient() });
+    assert.equal(env.CUA_DRIVER_RS_A11Y_ADVERTISE_MODE, expected);
+  }
+});
+
 test("assembleCuaPermissionServiceAsync 用注入 driver 提供 check_permissions", async () => {
   const calls = [];
   const fakeDriver = {
