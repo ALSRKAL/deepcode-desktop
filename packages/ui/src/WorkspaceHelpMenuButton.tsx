@@ -83,7 +83,7 @@ export function WorkspaceHelpMenuButton({
       </ControlHintTooltip>
       <DropdownMenuContent
         align="end"
-        className="min-w-0 w-max [&_[data-slot=dropdown-menu-item]]:pr-6"
+        className="min-w-0 w-max [&_[data-slot=dropdown-menu-item]]:pe-6"
       >
         <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
           <BookOpenIcon className="size-4" />

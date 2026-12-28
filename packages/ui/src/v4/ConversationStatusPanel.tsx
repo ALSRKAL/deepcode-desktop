@@ -1867,7 +1867,7 @@ function ConversationStatusPanelImpl({
         layoutMode === "inline"
           ? "end-4"
           : layoutMode === "auto"
-            ? "inset-x-0 flex justify-end px-4 @min-[1280px]/conversation:left-auto @min-[1280px]/conversation:right-4 @min-[1280px]/conversation:px-0"
+            ? "inset-x-0 flex justify-end px-4 @min-[1280px]/conversation:left-auto @min-[1280px]/conversation:end-4 @min-[1280px]/conversation:px-0"
             : "inset-x-0 flex justify-end px-4",
         className,
       )}

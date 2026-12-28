@@ -174,7 +174,7 @@ export function DeepCodeAccountChip() {
           aria-label={intl.formatMessage({ id: "deepcode.account.signOut" })}
           title={intl.formatMessage({ id: "deepcode.account.signOut" })}
         >
-          <LogOut className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          <LogOut className="size-4" aria-hidden="true" />
         </Button>
       </div>
       <SubscriptionHudChip />

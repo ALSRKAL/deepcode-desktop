@@ -286,6 +286,7 @@ export const WorkflowTimeline = memo(function WorkflowTimeline({
     <div
       className={cn("wf-motion wf-timeline min-w-0", className)}
       data-testid="workflow-timeline"
+      dir="ltr"
       onKeyDown={onKeyDown}
     >
       {/* 檐与滚动条叠在滚动层之上，以它（而不是带 padding 的外框）为基准定位。 */}

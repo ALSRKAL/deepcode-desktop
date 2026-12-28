@@ -217,7 +217,7 @@ export function ExpandableTrajectoryMessage({
         </CollapsibleTrigger>
         <span
           data-trajectory-message-actions=""
-          className="relative -ml-1 me-1 flex items-center justify-end"
+          className="relative -ms-1 me-1 flex items-center justify-end"
         >
           <Button
             data-trajectory-message-copy=""

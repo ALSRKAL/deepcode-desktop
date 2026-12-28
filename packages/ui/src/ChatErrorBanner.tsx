@@ -124,7 +124,8 @@ export function ChatErrorBanner({
   // DeepCode: with no model and no DeepCode sign-in, the fix is to sign in (the
   // built-in models come with the plan); "Configure model" stays for own keys.
   const deepcodeAuth = useDeepCodeAuthState(platform.deepcode);
-  const deepcodeSignInNeeded = modelConfigMissing && Boolean(platform.deepcode) && !deepcodeAuth.signedIn;
+  const deepcodeSignInNeeded =
+    modelConfigMissing && Boolean(platform.deepcode) && !deepcodeAuth.signedIn;
   const localizedErrorMessage = deepcodeSignInNeeded
     ? intl.formatMessage({ id: "deepcode.account.signInForModels" })
     : resolveChatErrorBannerDisplayMessage(error, intl);
@@ -199,7 +200,7 @@ export function ChatErrorBanner({
             className={cn(actionButtonClassName, "gap-1.5")}
             data-testid="deepcode-banner-sign-in"
           >
-            <LogIn className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+            <LogIn className="size-3.5" aria-hidden="true" />
             {intl.formatMessage({ id: "deepcode.account.signIn" })}
           </Button>
         ) : null}

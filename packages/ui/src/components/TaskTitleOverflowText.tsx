@@ -8,15 +8,16 @@ import {
 import { cn } from "@/components/lib/utils.js";
 
 const overflowFadeClassName =
-  "[mask-image:linear-gradient(to_right,black_calc(100%_-_1.5rem),transparent)] [-webkit-mask-image:linear-gradient(to_right,black_calc(100%_-_1.5rem),transparent)]";
+  "[mask-image:linear-gradient(to_right,black_calc(100%_-_1.5rem),transparent)] [-webkit-mask-image:linear-gradient(to_right,black_calc(100%_-_1.5rem),transparent)] rtl:[mask-image:linear-gradient(to_left,black_calc(100%_-_1.5rem),transparent)] rtl:[-webkit-mask-image:linear-gradient(to_left,black_calc(100%_-_1.5rem),transparent)]";
 const marqueeGapPx = 24;
 const marqueePixelsPerSecond = 40;
 const minimumMarqueeDurationSeconds = 6;
 const marqueePauseSeconds = 2;
 const marqueeHoverDelayMs = 1_000;
 const marqueeMaskFadeInSeconds = 0.15;
-const rightFadeMask =
-  "linear-gradient(to right, black 0, black calc(100% - 1.5rem), transparent 100%)";
+// 文字从起始侧读到末尾侧：LTR 向右淡出，RTL 向左淡出，滚动方向随之相反。
+const endFadeMask = (toEnd: "left" | "right") =>
+  `linear-gradient(to ${toEnd}, black 0, black calc(100% - 1.5rem), transparent 100%)`;
 const bothEdgesFadeMask =
   "linear-gradient(to right, transparent 0, black 1.5rem, black calc(100% - 1.5rem), transparent 100%)";
 
@@ -124,6 +125,9 @@ export function TaskTitleOverflowText({
       if (reducedMotionQuery?.matches) return;
 
       stopMarquee();
+      const isRtl = getComputedStyle(textElement).direction === "rtl";
+      const shift = isRtl ? distance : -distance;
+      const trailingFadeMask = endFadeMask(isRtl ? "left" : "right");
       const totalDuration = duration + marqueePauseSeconds;
       // 纯 CSS infinite 动画只能按百分比停顿，标题宽度变化时无法保证
       // 副本头部对齐后固定等待 2 秒。Web Animation 用动态 offset 分离移动与停留时长。
@@ -143,11 +147,11 @@ export function TaskTitleOverflowText({
           { offset: 0, transform: "translate3d(0, 0, 0)" },
           {
             offset: movementEndOffset,
-            transform: `translate3d(-${distance}px, 0, 0)`,
+            transform: `translate3d(${shift}px, 0, 0)`,
           },
           {
             offset: 1,
-            transform: `translate3d(-${distance}px, 0, 0)`,
+            transform: `translate3d(${shift}px, 0, 0)`,
           },
         ],
         animationOptions,
@@ -156,11 +160,11 @@ export function TaskTitleOverflowText({
       // 仍然看不清标题开头。mask 与位移动画共用时长，在到达前淡出左侧并保持到下一轮。
       const maskAnimation = textElement.animate(
         [
-          createMaskKeyframe(rightFadeMask, 0),
+          createMaskKeyframe(trailingFadeMask, 0),
           createMaskKeyframe(bothEdgesFadeMask, maskFadeInEndOffset),
           createMaskKeyframe(bothEdgesFadeMask, originalTailArrivalOffset),
-          createMaskKeyframe(rightFadeMask, originalTailArrivalOffset),
-          createMaskKeyframe(rightFadeMask, 1),
+          createMaskKeyframe(trailingFadeMask, originalTailArrivalOffset),
+          createMaskKeyframe(trailingFadeMask, 1),
         ],
         animationOptions,
       );

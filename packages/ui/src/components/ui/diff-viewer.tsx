@@ -128,6 +128,7 @@ function DiffViewerComponent(props: DiffViewerProps) {
   return (
     <div
       className={cn("h-full w-full overflow-auto", className)}
+      dir="ltr"
       data-diff-viewer=""
       style={viewerStyle}
       {...divProps}

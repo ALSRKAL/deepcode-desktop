@@ -96,7 +96,7 @@ export function DesktopTopOverlay({
   const windowsTopOverlayPaddingStyle = isWindowsDesktop
     ? {
         ...createWindowsCaptionControlsStyle(windowsWindowControlsRightPaddingPx),
-        paddingRight: WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
+        paddingInlineEnd: WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
       }
     : undefined;
   const topOverlayWidthStyle = isSidebarVisible

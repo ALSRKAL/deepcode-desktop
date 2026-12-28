@@ -123,6 +123,7 @@ export function LightweightDiffPreview({
     <div
       className={cn("w-full min-w-0 overflow-auto bg-background", className)}
       data-lightweight-diff-preview
+      dir="ltr"
       {...props}
     >
       <div

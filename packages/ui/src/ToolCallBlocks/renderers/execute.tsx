@@ -298,7 +298,7 @@ export function ExecuteToolCallBlock(context: ToolCallBlockRenderContext) {
     () => (
       <div className="space-y-3 mb-2 rounded-xl border border-border bg-panel px-4 py-3">
         <div className="space-y-1">
-          <div className="flex items-start gap-2 font-sans text-ui-base text-foreground">
+          <div className="flex items-start gap-2 font-sans text-ui-base text-foreground" dir="ltr">
             <span className="shrink-0 text-foreground-subtle">$</span>
             <pre className="min-w-0 flex-1 block max-h-15 overflow-over truncate whitespace-pre-wrap break-words">
               {contentParts.executionCommand}

@@ -8,6 +8,7 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
+import { readInlineArrowKey } from "@/lib/inlineArrowKey.js";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/components/lib/utils.js";
@@ -230,8 +231,8 @@ export function ImagePreviewDialog({
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") navigate(-1);
-      else if (event.key === "ArrowRight") navigate(1);
+      const step = readInlineArrowKey(event.key, document.documentElement);
+      if (step !== null) navigate(step);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);

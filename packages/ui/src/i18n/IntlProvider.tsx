@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import type { ReactNode } from "react";
+import { Direction } from "radix-ui";
 import type { Locale, LocalePreference } from "@zcode/shared";
 import { DEFAULT_LOCALE } from "@zcode/shared";
 import type { BroadcastMessage, IBroadcastService, ISettingService } from "@zcode/services";
@@ -403,7 +404,13 @@ export function ZCodeIntlProvider({
     [intl, locale, localePreference, setLocale, setLocalePreference],
   );
 
-  return <IntlContext value={value}>{children}</IntlContext>;
+  // Radix 组件不读 <html dir>，默认按 ltr 渲染并写死 dir="ltr"，
+  // 导致阿拉伯语下侧栏标签页、菜单（含窗口关闭按钮）仍是左到右；必须单独告知方向。
+  return (
+    <IntlContext value={value}>
+      <Direction.Provider dir={localeDirection(locale)}>{children}</Direction.Provider>
+    </IntlContext>
+  );
 }
 
 /** 获取 intl 上下文 */

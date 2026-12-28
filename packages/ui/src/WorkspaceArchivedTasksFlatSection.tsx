@@ -163,7 +163,7 @@ export function WorkspaceArchivedTasksFlatSection({
                     title={intl.formatMessage({ id: "taskList.mobileActive" })}
                     side="right"
                     align="center"
-                    triggerClassName="absolute -left-5 top-1/2 z-10 -translate-y-1/2"
+                    triggerClassName="absolute -start-5 top-1/2 z-10 -translate-y-1/2"
                   >
                     <span
                       data-mobile-active-task="true"

@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- workspace shell 当前集中编排 sidebar、chat、terminal 和 browser pane 的布局联动，先保持单文件收口，避免为满足行数限制打散关键布局状态。*/
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readInlineArrowKey } from "@/lib/inlineArrowKey.js";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -709,8 +710,11 @@ export const WorkspaceShellLayout = memo(function WorkspaceShellLayoutComponent(
       }
 
       event.preventDefault();
+      // RTL 下侧栏在右侧，向左拖才是变宽。
+      const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
+      const dragPx = event.clientX - resizeSession.startX;
       const nextWidthPx = clampWorkspaceSidebarWidth(
-        resizeSession.startWidthPx + event.clientX - resizeSession.startX,
+        resizeSession.startWidthPx + (isRtl ? -dragPx : dragPx),
         resizeSession.containerWidthPx,
       );
       applyWorkspaceSidebarWidthDuringDrag(nextWidthPx);
@@ -759,12 +763,11 @@ export const WorkspaceShellLayout = memo(function WorkspaceShellLayoutComponent(
           : workspaceSidebarPanelWidthPxRef.current;
       let nextWidthPx: number | null = null;
 
-      if (event.key === "ArrowLeft") {
+      const step = readInlineArrowKey(event.key, event.currentTarget);
+      if (step !== null) {
         nextWidthPx =
-          workspaceSidebarPanelWidthPxRef.current - WORKSPACE_SIDEBAR_RESIZE_KEYBOARD_STEP_PX;
-      } else if (event.key === "ArrowRight") {
-        nextWidthPx =
-          workspaceSidebarPanelWidthPxRef.current + WORKSPACE_SIDEBAR_RESIZE_KEYBOARD_STEP_PX;
+          workspaceSidebarPanelWidthPxRef.current +
+          step * WORKSPACE_SIDEBAR_RESIZE_KEYBOARD_STEP_PX;
       } else if (event.key === "Home") {
         nextWidthPx = WORKSPACE_SIDEBAR_MIN_WIDTH_PX;
       } else if (event.key === "End") {

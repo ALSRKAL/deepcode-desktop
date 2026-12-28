@@ -164,7 +164,7 @@ export function WelcomeFlow({
                   onClick={() => (needsSetup ? openSetup() : setStage("model"))}
                 >
                   {t("start")}
-                  <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
                 {needsSetup ? (
                   <Button

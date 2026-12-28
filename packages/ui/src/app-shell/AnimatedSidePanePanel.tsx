@@ -28,6 +28,7 @@ import { SidePaneTerminalPane } from "@/SidePaneTerminalPane.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { WorkspaceSidePaneToggleButton } from "@/WorkspaceSidePaneToggleButton.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
+import { readHorizontalScrollEdges } from "@/lib/horizontalScrollEdges.js";
 import { BrowserUseSidePaneContent } from "@/browser-use/BrowserUseSidePaneContent.js";
 import { findScreenshotSurfaceTabForRender } from "@/browser-use/useBrowserScreenshotSurfaceRequest.js";
 import { HumanBrowserView } from "@/browser-use/HumanBrowserView.js";
@@ -173,6 +174,20 @@ function SuspendedBrowserSidePaneContent({
     />
   );
 }
+
+/** 代码、网页、终端等内容在阿拉伯语界面中也保持从左到右；标签栏本身跟随界面方向。 */
+const LTR_CONTENT_TAB_TYPES: ReadonlySet<WorkspaceSidePaneState["tabs"][number]["type"]> = new Set([
+  "bash-output",
+  "browser",
+  "browser-use",
+  "code-viewer",
+  "developer-tools",
+  "git",
+  "model-trajectory",
+  "terminal",
+  "treemapping",
+  "whiteboard",
+]);
 
 function readViewportInlineIntersectionSize(element: HTMLElement | null) {
   if (!element || typeof window === "undefined") {
@@ -597,7 +612,6 @@ export function AnimatedSidePanePanel({
     }
 
     const updateOverflowState = () => {
-      const maxScrollLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
       const addButton = viewport.parentElement?.querySelector<HTMLElement>(
         "[data-side-pane-add-tab-trigger]",
       );
@@ -616,10 +630,9 @@ export function AnimatedSidePanePanel({
       // tabs 溢出时不能两侧一直显示渐变 mask：滚动到起点/终点也像还能继续滚。
       // 这里把 mask 和实际 scrollLeft 绑定，只提示仍可继续滚动的一侧。
       setTabsScrollMaskEdges((current) => {
-        const next = {
-          left: isOverflowing && viewport.scrollLeft > 1,
-          right: isOverflowing && viewport.scrollLeft < maxScrollLeft - 1,
-        };
+        const next = isOverflowing
+          ? readHorizontalScrollEdges(viewport, getComputedStyle(viewport).direction === "rtl")
+          : EMPTY_TABS_SCROLL_MASK_EDGES;
 
         if (current.left === next.left && current.right === next.right) {
           return current;
@@ -1194,6 +1207,7 @@ export function AnimatedSidePanePanel({
                         key={tab.id}
                         value={tab.id}
                         forceMount
+                        dir={LTR_CONTENT_TAB_TYPES.has(tab.type) ? "ltr" : undefined}
                         className="relative z-10 h-full min-h-0 bg-background data-[state=inactive]:hidden"
                       >
                         {tab.type === "bash-output" ? (

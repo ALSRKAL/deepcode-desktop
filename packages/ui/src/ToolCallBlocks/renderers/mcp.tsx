@@ -269,7 +269,7 @@ export function McpToolCallBlock(context: ToolCallBlockRenderContext) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="-ml-2 text-foreground-subtlest hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-foreground"
+                className="-ms-2 text-foreground-subtlest hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-foreground"
               >
                 <ChevronRightIcon className="size-3.5 transition-transform group-data-[state=open]/details:rotate-90" />
                 {callDetailsLabel}

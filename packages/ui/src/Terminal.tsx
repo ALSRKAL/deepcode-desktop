@@ -294,6 +294,7 @@ export function Terminal({
       <Tabs
         value={activeSession?.id ?? ""}
         onValueChange={handleActivateSession}
+        dir="ltr"
         className="h-full min-h-0 gap-2"
       >
         <div className="flex shrink-0 items-center gap-2">

@@ -2482,7 +2482,7 @@ export function AutomationEditView({
                       {schedulePreview ? (
                         <span
                           data-testid={TID_AUTOMATION_SCHEDULE_PREVIEW}
-                          className="min-w-0 flex-1 truncate text-ui-base text-foreground-subtle sm:ml-1"
+                          className="min-w-0 flex-1 truncate text-ui-base text-foreground-subtle sm:ms-1"
                         >
                           {schedulePreview}
                         </span>

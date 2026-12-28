@@ -206,7 +206,7 @@ export function ConversationFileSummaryPanel({
                 aria-hidden
                 className={cn(
                   "size-3.5 shrink-0 text-foreground-subtlest transition-transform",
-                  open ? "rotate-90" : "rotate-0",
+                  open && "rotate-90",
                 )}
               />
               <span className="min-w-0 truncate font-medium">{filesChangedLabel}</span>

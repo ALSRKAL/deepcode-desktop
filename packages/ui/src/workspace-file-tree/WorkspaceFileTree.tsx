@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { readInlineArrowKey } from "@/lib/inlineArrowKey.js";
 import {
   ArrowLeft,
   Copy,
@@ -562,14 +563,15 @@ export function WorkspaceFileTree({
         handleOpenPreview(row);
         return;
       }
-      if (event.key === "ArrowRight" && row.type === "directory") {
+      const step = readInlineArrowKey(event.key, event.currentTarget);
+      if (step === 1 && row.type === "directory") {
         event.preventDefault();
         if (!row.expanded || hasFileSearchQuery) {
           handleDirectoryAction(row);
         }
         return;
       }
-      if (event.key === "ArrowLeft" && row.type === "directory" && row.expanded) {
+      if (step === -1 && row.type === "directory" && row.expanded) {
         event.preventDefault();
         handleToggleDirectory(row);
       }

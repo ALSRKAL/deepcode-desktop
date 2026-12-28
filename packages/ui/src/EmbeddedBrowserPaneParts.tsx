@@ -98,6 +98,7 @@ export function BrowserToolbar({
         type="text"
         value={addressValue}
         data-testid={TID_BROWSER_ADDRESS_INPUT}
+        dir={addressValue ? "ltr" : undefined}
         size="sm"
         className="h-7 rounded-lg"
         onChange={(event) => onAddressChange(event.target.value)}

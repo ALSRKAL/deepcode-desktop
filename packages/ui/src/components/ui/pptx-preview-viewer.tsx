@@ -221,7 +221,7 @@ function RenderedPage({
           renderer 只能操作下面不包含 React 子节点的独立 leaf mount。 */}
       <div
         data-zcode-pptx-render-surface=""
-        className="absolute start-0 top-0 origin-top-left"
+        className="absolute left-0 top-0 origin-top-left"
         style={{
           width: document.pageSize.width,
           height: document.pageSize.height,
@@ -805,7 +805,7 @@ export function PptxPreviewViewer({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col bg-background">
-        <div ref={setPreviewViewport} className="min-h-0 flex-1 overflow-auto">
+        <div dir="ltr" ref={setPreviewViewport} className="min-h-0 flex-1 overflow-auto">
           <div className="grid min-h-full min-w-full place-items-center p-4">
             <PptxSelectionActionBar
               open={selectionMode && selectedElement !== null}

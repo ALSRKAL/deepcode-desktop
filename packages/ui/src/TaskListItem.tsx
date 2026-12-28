@@ -589,7 +589,7 @@ export const MemoTaskItem = memo(function TaskListItem({
                 title={intl.formatMessage({ id: "taskList.mobileActive" })}
                 side="right"
                 align="center"
-                triggerClassName="absolute -left-6 top-2 z-10 -translate-y-1/2"
+                triggerClassName="absolute -start-6 top-2 z-10 -translate-y-1/2"
               >
                 <span
                   data-mobile-active-task="true"
@@ -677,7 +677,7 @@ export const MemoTaskItem = memo(function TaskListItem({
                   title={intl.formatMessage({ id: "taskList.mobileActive" })}
                   side="right"
                   align="center"
-                  triggerClassName="absolute -left-6 top-1/2 z-10 -translate-y-1/2"
+                  triggerClassName="absolute -start-6 top-1/2 z-10 -translate-y-1/2"
                 >
                   <span
                     data-mobile-active-task="true"

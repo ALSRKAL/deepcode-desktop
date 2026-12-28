@@ -301,6 +301,8 @@ export function ResponsiveBrowserViewport({
   return (
     <div
       ref={canvasRef}
+      // 画布按左上角缩放和定位；RTL 下超宽画布会从右侧溢出，网页被推到可视区之外。
+      dir="ltr"
       className={cn(
         "h-full min-h-0 w-full min-w-0",
         active ? "overflow-auto bg-background-alt" : "overflow-hidden bg-background",

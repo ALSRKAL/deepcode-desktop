@@ -593,7 +593,7 @@ function AssistantHistoryStatus({
               aria-hidden
               className={cn(
                 "size-4 shrink-0 text-[var(--color-foreground-subtlest)] opacity-70 transition-transform",
-                open ? "rotate-90" : "rotate-0",
+                open && "rotate-90",
               )}
             />
           ) : null}

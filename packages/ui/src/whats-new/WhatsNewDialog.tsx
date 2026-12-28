@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { readInlineArrowKey } from "@/lib/inlineArrowKey.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
@@ -76,10 +77,8 @@ function WhatsNewSlides({ onFinish }: { onFinish: () => void }) {
       onKeyDown={(event) => {
         // 滑块自己要用方向键。
         if (event.target instanceof HTMLInputElement) return;
-        const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-          show(index + (event.key === forward ? 1 : -1));
-        }
+        const step = readInlineArrowKey(event.key, event.currentTarget);
+        if (step !== null) show(index + step);
       }}
     >
       <div

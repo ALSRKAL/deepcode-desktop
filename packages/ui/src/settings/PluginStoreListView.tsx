@@ -208,7 +208,7 @@ export function PluginStoreListView({
                         data-testid="plugin-store-installed-item-update"
                         data-plugin-id={item.id}
                         aria-label={intl.formatMessage({ id: "settings.plugins.detail.update" })}
-                        className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-success-foreground shadow-sm transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:opacity-60"
+                        className="absolute -top-1 -end-1 flex size-4 items-center justify-center rounded-full bg-success text-success-foreground shadow-sm transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:opacity-60"
                         disabled={isItemBusy(item, actions)}
                         onClick={(event) => {
                           event.stopPropagation();

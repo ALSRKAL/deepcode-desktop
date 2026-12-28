@@ -139,6 +139,8 @@ export function BrowserViewportToolbar({
     <div
       className="flex h-8 shrink-0 items-center justify-center gap-1 overflow-x-auto border-y border-border bg-background px-2"
       data-testid={TID_BROWSER_RESPONSIVE_TOOLBAR}
+      // 尺寸始终读作“宽 × 高”。
+      dir="ltr"
     >
       {/* TooltipContent 通过 Portal 挂到 body；不可见 tab 的触发器处于 display:none，
           仍保持 open 会让浮层拿到 0×0 锚点并泄漏到窗口左上角。只在当前视图可见时展示。 */}

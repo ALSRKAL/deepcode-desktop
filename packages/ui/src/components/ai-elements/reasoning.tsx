@@ -407,9 +407,7 @@ export const ReasoningTrigger = memo(
             <ChevronRightIcon
               className={cn(
                 "size-4 shrink-0 text-foreground-subtlest transition-opacity transition-transform",
-                isOpen
-                  ? "rotate-90 opacity-100"
-                  : "rotate-0 opacity-0 group-hover/reasoning:opacity-100",
+                isOpen ? "rotate-90 opacity-100" : "opacity-0 group-hover/reasoning:opacity-100",
               )}
             />
           </>

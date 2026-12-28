@@ -1,6 +1,7 @@
 import { useCallback, type KeyboardEvent } from "react";
 import { TID_AUTOMATIONS_PAGE_TAB, testId } from "@zcode/shared";
 import { cn } from "@/components/lib/utils.js";
+import { readInlineArrowKey } from "@/lib/inlineArrowKey.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 
 /** 自动化页的两个顶级标签。 */
@@ -49,13 +50,13 @@ export function AutomationsPageTitleSwitch({
   const { intl } = useZCodeIntl();
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const step = readInlineArrowKey(event.key, event.currentTarget);
+      if (step === null) return;
       event.preventDefault();
       const index = AUTOMATIONS_PAGE_TABS.indexOf(value);
       const next =
         AUTOMATIONS_PAGE_TABS[
-          (index + (event.key === "ArrowRight" ? 1 : -1) + AUTOMATIONS_PAGE_TABS.length) %
-            AUTOMATIONS_PAGE_TABS.length
+          (index + step + AUTOMATIONS_PAGE_TABS.length) % AUTOMATIONS_PAGE_TABS.length
         ]!;
       onValueChange(next);
     },

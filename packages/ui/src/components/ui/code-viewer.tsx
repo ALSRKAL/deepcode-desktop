@@ -738,6 +738,7 @@ export function CodeViewer({
   return (
     <div
       ref={assignCodeViewerScrollContainerRef}
+      dir="ltr"
       className={cn("h-full w-full overflow-auto", className)}
       data-language={language}
       style={viewerStyle}

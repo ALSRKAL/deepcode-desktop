@@ -831,7 +831,7 @@ function ReadonlyHistoryStatus({
           {!segment.assistantHistoryDefaultOpen ? (
             <ChevronRightIcon
               aria-hidden="true"
-              className={`size-4 shrink-0 text-foreground-subtlest opacity-70 transition-transform ${open ? "rotate-90" : "rotate-0"}`}
+              className={`size-4 shrink-0 text-foreground-subtlest opacity-70 transition-transform ${open ? "rotate-90" : ""}`}
             />
           ) : null}
         </button>

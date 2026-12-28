@@ -237,6 +237,7 @@ function SidePaneTabItemContent({
       data-side-pane-tab-content=""
       className={cn(
         "flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,black_calc(100%-var(--tab-fade-offset)-0.5rem),transparent_calc(100%-var(--tab-fade-offset)))]",
+        "rtl:[mask-image:linear-gradient(to_left,black_calc(100%-var(--tab-fade-offset)-0.5rem),transparent_calc(100%-var(--tab-fade-offset)))]",
         closeVisible ? "[--tab-fade-offset:1.25rem]" : "[--tab-fade-offset:0px]",
         revealCloseOnHover &&
           "group-hover:[--tab-fade-offset:1.25rem] group-focus-within:[--tab-fade-offset:1.25rem]",

@@ -1535,6 +1535,7 @@ export function PreviewPane({
     >
       <div
         ref={breadcrumbScrollRef}
+        dir="ltr"
         className={cn(
           "min-w-0 flex-1 overflow-x-auto !scrollbar-hide",
           BREADCRUMB_MASK_CLASS_BY_STATE[breadcrumbMaskState],

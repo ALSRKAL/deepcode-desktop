@@ -317,7 +317,8 @@ export const WorkflowRunPhaseList = memo(function WorkflowRunPhaseList({
         const pending = status === "pending";
         const spine = sections[index] ?? { curves: [], rails: [] };
         // 分支站整节右移一格：节头、药丸与灯一起，轨道之间 12px。
-        const indent = station.track === 0 ? undefined : { paddingLeft: 39 + 12 * station.track };
+        const indent =
+          station.track === 0 ? undefined : { paddingInlineStart: 39 + 12 * station.track };
         const roster = stationRosterOf(station, ROSTER_PINS_PANE);
         return (
           <section

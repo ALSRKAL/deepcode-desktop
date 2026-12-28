@@ -346,7 +346,7 @@ export function PdfViewer({ source, labels, onLoadError, className, ...props }: 
       className={cn("flex h-full min-h-0 flex-col outline-none", className)}
       {...props}
     >
-      <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-auto">
+      <div dir="ltr" ref={scrollContainerRef} className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto w-max p-4">
           {rangeError ? (
             <div className="p-3 text-ui-base text-destructive">{mergedLabels.loadError}</div>

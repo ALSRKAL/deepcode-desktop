@@ -518,7 +518,7 @@ function AgentListRow({
         )}
         {agent.color ? (
           // 右下角颜色点之前溢出头像容器，会让列表行视觉高度变高。
-          <span className="absolute -bottom-1 -right-1 inline-flex size-3.5 items-center justify-center rounded-full border border-card bg-card p-px leading-none">
+          <span className="absolute -bottom-1 -end-1 inline-flex size-3.5 items-center justify-center rounded-full border border-card bg-card p-px leading-none">
             <AgentColorDot color={agent.color} />
           </span>
         ) : null}
