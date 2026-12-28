@@ -90,6 +90,14 @@ async function settle() {
 }
 
 describe("DeepCode account (main process)", () => {
+  it("a sign-in link that arrives after a restart asks to sign in again", async () => {
+    const h = harness();
+    expect(h.account.handleAuthCallback(new URL("deepcodestudio://auth?token=t&state=s"))).toBe(false);
+    await settle();
+    expect(await h.account.getAuthState()).toMatchObject({ signedIn: false, lastError: "sign_in_restart" });
+    expect(h.broadcasts.at(-1)).toMatchObject({ lastError: "sign_in_restart" });
+  });
+
   it("sends a recording with the device key and returns only the text", async () => {
     const h = harness();
     const audio = new Uint8Array([1, 2, 3]).buffer;

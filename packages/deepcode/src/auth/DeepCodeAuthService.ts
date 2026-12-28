@@ -44,6 +44,7 @@ export interface DeepCodeAuthService {
 }
 
 const PENDING_TTL_MS = 5 * 60_000;
+const EXCHANGE_TIMEOUT_MS = 20_000;
 
 const DEVICE_INFO_SCHEMA = z.object({
   device_name: z.string().min(1).max(100),
@@ -155,6 +156,8 @@ export function createDeepCodeAuthService(deps: DeepCodeAuthServiceDeps): DeepCo
 
       const res = await fetchImpl(new URL("/api/desktop/exchange", deps.webOrigin), {
         method: "POST",
+        // 没有超时的话，断网时应用会永远停在“请在浏览器中完成登录”。
+        signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MS),
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           code: token,

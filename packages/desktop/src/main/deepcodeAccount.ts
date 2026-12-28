@@ -177,6 +177,10 @@ export function createDeepCodeAccount(deps: DeepCodeAccountDeps): DeepCodeAccoun
       if (!pending) {
         // 没有本进程发起的登录：可能是重放或伪造链接，直接丢弃（D-04）。
         deps.logger.warn("[deepcode] auth deep link without a pending sign-in; dropped");
+        // 登录途中应用被关掉时，浏览器会用这个链接重新启动应用：PKCE 校验值已丢，兑换不了，
+        // 但必须告诉用户再登录一次，否则浏览器说“完成”而应用毫无反应。
+        lastError = "sign_in_restart";
+        void notify();
         return false;
       }
       void auth
