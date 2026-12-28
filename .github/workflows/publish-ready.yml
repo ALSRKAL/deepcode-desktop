@@ -1,0 +1,75 @@
+name: Publish ready installers
+
+# When GitHub has no free machine for one system, the tag's own run never reaches its
+# publish step and nobody gets the release. This publishes the installers that run has
+# already built and tested, and run again later it adds the ones that were missing.
+# Files already published are never replaced.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.1.28"
+        required: true
+      run_id:
+        description: "The DeepCode Desktop run that built this tag"
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-ready
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
+      LIVE_KEY: ${{ vars.DEEPCODE_LIVE_PUBLIC_KEY }}
+      CONTENT_KEY: ${{ vars.DEEPCODE_CONTENT_PUBLIC_KEY }}
+    steps:
+      - name: The run built exactly this tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Bad input"; exit 1; }
+          built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '"\(.path) \(.event) \(.head_branch) \(.head_sha)"')
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          echo "$built"
+          [[ "$built" == ".github/workflows/deepcode-desktop.yml push $TAG $tagged" ]] || { echo "::error::That run did not build $TAG"; exit 1; }
+      # A build uploads its installers only after its own trial of them passed.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: desktop-*
+          path: assets
+          merge-multiple: true
+      - name: The app carries the keys it must trust
+        run: |
+          [[ -n "$LIVE_KEY" && -n "$CONTENT_KEY" ]] || { echo "::error::The public keys are not set"; exit 1; }
+          image=$(ls "$PWD"/assets/*linux-x86_64.AppImage)
+          chmod +x "$image"
+          mkdir look && cd look && "$image" --appimage-extract resources/app.asar > /dev/null
+          for key in "$LIVE_KEY" "$CONTENT_KEY"; do
+            grep -qaF "$key" squashfs-root/resources/app.asar || { echo "::error::A public key is missing from the app"; exit 1; }
+          done
+          echo "Both keys are inside."
+      - name: Publish what is ready
+        run: |
+          (cd assets && sha256sum -- * > ../SHA256SUMS.txt)
+          cat SHA256SUMS.txt
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > published.txt 2>/dev/null; then
+            # GitHub stores a space in a file name as a dot.
+            for file in assets/*; do
+              name=$(basename "$file")
+              grep -qxF "${name// /.}" published.txt || gh release upload "$TAG" "$file" --repo "$GITHUB_REPOSITORY"
+            done
+            gh release upload "$TAG" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" assets/* SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --title "DeepCode Studio $TAG" --generate-notes
+          fi
