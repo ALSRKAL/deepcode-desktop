@@ -4,9 +4,9 @@
  * - 当前计划不含的模型也列出但锁定，标注所需计划，点击打开订阅页；
  * - 大厂高端模型（Anthropic、OpenAI、Google、xAI）只作“按需开通”的占位，不可选。
  * 可用性仍由网关按计划下发（宿主 registry），这里只决定展示；计划与网关
- * packages/db/src/catalog.ts 的 SYNTHETIC_PLAN_LAYOUT / TRIAL_PLAN 保持一致。
+ * packages/db/src/catalog.ts 的 SYNTHETIC_PLAN_LAYOUT 保持一致。
  */
-export type DeepCodePlanTier = "free" | "trial" | "starter" | "pro" | "team";
+export type DeepCodePlanTier = "free" | "starter" | "pro" | "team";
 
 export interface DeepCodeModelInfo {
   id: string;
@@ -34,7 +34,8 @@ export const DEEPCODE_MODELS: readonly DeepCodeModelInfo[] = [
   { id: "deepcode-ultra", name: "DeepCode Ultra", detail: "Flagship · maximum reasoning", plan: "team" },
   { id: "deepcode-max", name: "DeepCode Max", detail: "Deep reasoning for complex work", plan: "pro" },
   { id: "deepcode-plus", name: "DeepCode Plus", detail: "Sharper reasoning for daily coding", plan: "starter" },
-  { id: "deepcode-flow", name: "DeepCode Flow", detail: "Smart, fast everyday agent", plan: "free" },
+  // In no public plan since the free trial ended (2026-12-28); old chats still show its name.
+  { id: "deepcode-flow", name: "DeepCode Flow", detail: "Smart, fast everyday agent", plan: "starter" },
   // Free slots: the gateway fills them with OpenCode Go's current free models and sends
   // the description (strength) of each; empty slots are not listed.
   { id: "deepcode-swift", name: "DeepCode Swift", detail: "Free", plan: "free" },
@@ -42,10 +43,10 @@ export const DEEPCODE_MODELS: readonly DeepCodeModelInfo[] = [
   { id: "deepcode-nova", name: "DeepCode Nova", detail: "Free", plan: "free" },
   { id: "deepcode-pulse", name: "DeepCode Pulse", detail: "Free", plan: "free" },
   // Everything below is the owner's private plan only (Go list + Synthetic).
-  // Free / trial (OpenCode Go).
+  // Free (OpenCode Go).
   { id: "hy4-flash-free", name: "Hy4 Flash Free", detail: "Free · no credits", plan: "free", ownerOnly: true },
   { id: "deepseek-v4.1-flash", name: "DeepSeek Flash", detail: "DeepSeek V4.1 Flash", plan: "free", ownerOnly: true },
-  // New Go model added by the admin catalog sync (available from Starter/trial).
+  // New Go model added by the admin catalog sync (available from Starter).
   { id: "hungerg-free", name: "HungerG Free", detail: "Stealth reasoning model", plan: "starter", ownerOnly: true },
   // Starter (Go economy).
   { id: "glm-5.3-flash", name: "GLM-5.3-Flash", detail: "Zhipu GLM 5.3 Flash", plan: "starter", ownerOnly: true },

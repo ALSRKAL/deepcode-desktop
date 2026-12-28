@@ -34,8 +34,8 @@ describe("welcome flow", () => {
       name: "DeepCode Max",
       included: true,
     });
-    expect(launchModelFor(free)).toEqual({ name: "DeepCode Flow", included: false });
-    expect(launchModelFor(undefined)).toEqual({ name: "DeepCode Flow", included: false });
+    expect(launchModelFor(free)).toEqual({ name: "DeepCode Plus", included: false });
+    expect(launchModelFor(undefined)).toEqual({ name: "DeepCode Plus", included: false });
   });
 
   it("claims first place only while the numbers say so", () => {

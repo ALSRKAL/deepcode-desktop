@@ -50,7 +50,7 @@ const DEVICE_INFO_SCHEMA = z.object({
   device_name: z.string().min(1).max(100),
   os: z.string().min(1).max(50),
   app_version: z.string().max(50).optional(),
-  /** SHA-256 of the OS machine id: one free trial per computer (2026-12-02). */
+  /** Salted SHA-256 of the OS machine id (see machineFingerprint.ts). */
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
@@ -61,7 +61,7 @@ export interface DeepCodeAuthServiceDeps {
   webOrigin: string;
   /** 当前设备信息（consent 页展示 + exchange 载荷）。 */
   device: z.infer<typeof DEVICE_INFO_SCHEMA>;
-  /** Machine fingerprint, read lazily at sign-in (one free trial per computer). */
+  /** Machine fingerprint, read lazily at sign-in. */
   fingerprint?: () => Promise<string | undefined>;
   /** 打开系统浏览器；由主进程注入 shell.openExternal。 */
   openExternal: (url: string) => void | Promise<void>;

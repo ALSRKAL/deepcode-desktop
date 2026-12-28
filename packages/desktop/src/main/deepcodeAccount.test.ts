@@ -137,7 +137,7 @@ describe("DeepCode account (main process)", () => {
     expect(JSON.stringify(auth)).not.toContain(KEY);
     expect(JSON.stringify(h.broadcasts)).not.toContain(KEY);
 
-    // One free trial per computer: the exchange carries a hashed machine id, never the raw id.
+    // The exchange carries a hashed machine id, never the raw id.
     const exchange = h.calls.find((c) => c.url === `${WEB}/api/desktop/exchange`)!;
     const sent = (JSON.parse(String(exchange.init?.body)) as { device: { fingerprint?: string } }).device;
     const rawId = existsSync("/etc/machine-id") ? readFileSync("/etc/machine-id", "utf8").trim() : "";

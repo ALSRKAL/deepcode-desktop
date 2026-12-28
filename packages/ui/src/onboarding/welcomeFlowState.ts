@@ -31,7 +31,8 @@ const LAUNCH_MODEL_IDS = [
   "deepcode-plus",
   "deepcode-flow",
 ] as const;
-const DEFAULT_LAUNCH_MODEL = "DeepCode Flow";
+/** 免费用户看到的是入门套餐里的名字：它就是升级后得到的那个。 */
+const DEFAULT_LAUNCH_MODEL = "DeepCode Plus";
 
 /** 用户看到自己套餐里的名字；套餐不含该模型时给出默认名并标记 included=false。 */
 export function launchModelFor(models: readonly { id: string; name: string }[] | undefined): {

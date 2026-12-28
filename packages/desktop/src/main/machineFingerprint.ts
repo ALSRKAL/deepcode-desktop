@@ -1,11 +1,11 @@
 /**
  * A stable, privacy-preserving id for this computer (DeepCode Studio, 2026-12-02).
  *
- * People created new accounts on the same machine to restart the free trial. The server
- * allows one trial per computer, keyed by this value. It is a salted SHA-256 of the OS
- * machine id, so the raw id never leaves the machine, and it survives reinstalling the
- * app (unlike a random per-install id). Returns undefined when the id cannot be read; the
- * server then treats the app as unverified for trial use.
+ * The server stores it with the signed-in device, so an owner can recognise many accounts
+ * made on one computer. It is a salted SHA-256 of the OS machine id, so the raw id never
+ * leaves the machine, and it survives reinstalling the app (unlike a random per-install
+ * id). Returns undefined when the id cannot be read. The salt keeps its old name: changing
+ * it would give every known computer a new id.
  */
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
