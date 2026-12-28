@@ -2,6 +2,7 @@ import type { IPluginManagementService } from "@zcode/services";
 import { type ZCodePluginScope } from "@zcode/shared";
 import { logger } from "@/logger.js";
 import type { PluginManagementState } from "@/store/pluginManagementStore.js";
+import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 
 function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -75,6 +76,10 @@ export async function runWorkspaceOperation(
       workspacePath,
       ...(workspaceIdentity ? { workspaceIdentity } : {}),
     });
+    // 安装、更新或卸载同样会改变新对话能用的工具，提前建好的会话必须重建。
+    useZCodeSessionStore
+      .getState()
+      .invalidateDraftRuntime(workspacePath, workspaceIdentity ?? undefined);
     // 并发刷新不能把已成功落盘的安装报告成失败；结果只受当前目标上下文约束。
     if (!isCurrentContext()) return false;
     await loadInto(set, get, {

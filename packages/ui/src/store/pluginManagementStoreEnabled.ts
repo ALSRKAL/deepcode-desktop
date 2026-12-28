@@ -3,6 +3,7 @@ import type { ZCodePluginScope } from "@zcode/shared";
 import { logger } from "@/logger.js";
 import { buildWorkspaceKey, loadInto } from "@/store/pluginManagementStoreLoading.js";
 import type { PluginManagementState } from "@/store/pluginManagementStore.js";
+import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 
 function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -91,6 +92,11 @@ export async function setPluginEnabledOptimistically(
       enabled,
       scope,
     });
+    // 修复：新任务的会话是提前建好的，工具在建立时就定了。不重建的话，用户刚打开的插件
+    // （例如 Computer Use）在紧接着的新对话里根本不存在。
+    useZCodeSessionStore
+      .getState()
+      .invalidateDraftRuntime(workspacePath, workspaceIdentity ?? undefined);
     if (!isCurrentRequest()) return false;
     set({
       plugins: get().plugins.map((plugin) =>
