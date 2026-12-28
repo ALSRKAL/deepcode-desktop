@@ -1,0 +1,117 @@
+name: Light update
+
+# Builds a small signed update (window, main process, agent) for people who already
+# have a release installed, and publishes it as the pre-release "live-<id>".
+# Nobody receives it from here: the site lists it in Admin → App control, where it
+# starts as a draft and is sent to testers, then to a share of users, then to all.
+#
+# Refuses when something changed that only a full version can carry.
+# Needs: variable DEEPCODE_LIVE_PUBLIC_KEY (inside the installed app) and secret
+# DEEPCODE_LIVE_SIGNING_KEY in the "light-update" environment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_tag:
+        description: "Installed release it is for, e.g. v0.1.28"
+        required: true
+      notes_ar:
+        description: "What users will read, in Arabic"
+        required: true
+      notes_en:
+        description: "What users will read, in English"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: light-update
+
+env:
+  HUSKY: "0"
+  ZCODE_ENV: production
+  ZCODE_PREVIEW_IDENTITY: "0"
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # Remote hosts always use the installed agent, so their files are not part of this.
+      ZCODE_SKIP_REMOTE_ASSETS: "1"
+      DEEPCODE_LIVE_BASE_REF: ${{ inputs.base_tag }}
+      DEEPCODE_LIVE_PUBLIC_KEY: ${{ vars.DEEPCODE_LIVE_PUBLIC_KEY }}
+      DEEPCODE_CONTENT_PUBLIC_KEY: ${{ vars.DEEPCODE_CONTENT_PUBLIC_KEY }}
+      DEEPCODE_GATEWAY_URL: ${{ vars.DEEPCODE_GATEWAY_URL }}
+      DEEPCODE_WEB_ORIGIN: ${{ vars.DEEPCODE_WEB_ORIGIN }}
+      DEEPCODE_UPDATE_ORIGIN: ${{ vars.DEEPCODE_WEB_ORIGIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Can this be a light update?
+        run: |
+          [[ "$DEEPCODE_LIVE_PUBLIC_KEY" ]] || { echo "::error::Set the variable DEEPCODE_LIVE_PUBLIC_KEY first"; exit 1; }
+          [[ "$DEEPCODE_GATEWAY_URL" == https://* && "$DEEPCODE_WEB_ORIGIN" == https://* ]] || { echo "::error::The server addresses are not set"; exit 1; }
+          node scripts/live-update/base-release.mjs
+      - uses: ./.github/actions/setup-workspace
+      - name: Build
+        run: |
+          node scripts/codemod/generate-deepcode-builtin.mjs
+          pnpm prepare:desktop-runtime
+          pnpm build:bootstrap
+          # A tar keeps which scripts are executable; workflow artifacts do not.
+          tar -czf light-build.tgz --exclude=node_modules --exclude='*.map' \
+            packages/desktop/out packages/desktop/bundled-agents/linux-x64/glm
+      # The signing key never meets the build above, where every dependency's code runs.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: light-build
+          path: light-build.tgz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Sign and publish
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: light-update
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      DEEPCODE_LIVE_BASE_REF: ${{ inputs.base_tag }}
+      DEEPCODE_LIVE_PUBLIC_KEY: ${{ vars.DEEPCODE_LIVE_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-dependencies: "false"
+          install-pnpm: "false"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: light-build
+      - run: tar -xzf light-build.tgz
+      - name: Sign
+        id: pack
+        env:
+          DEEPCODE_LIVE_SIGNING_KEY: ${{ secrets.DEEPCODE_LIVE_SIGNING_KEY }}
+          NOTES_AR: ${{ inputs.notes_ar }}
+          NOTES_EN: ${{ inputs.notes_en }}
+        run: node scripts/live-update/pack.mjs --notes-ar "$NOTES_AR" --notes-en "$NOTES_EN"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.pack.outputs.id }}
+          NOTES_EN: ${{ inputs.notes_en }}
+        run: |
+          gh release create "live-$ID" dist/live-update/"$ID".{json,sig,dclive} \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Light update $ID for $DEEPCODE_LIVE_BASE_REF" --notes "$NOTES_EN"

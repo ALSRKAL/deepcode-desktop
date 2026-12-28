@@ -15,6 +15,9 @@
  *  5. Fails if the app tried to contact any upstream (Z.ai/BigModel) host.
  *  5b. Starts it once more with a scripted local model: a skill and a tool server saved in the
  *     Settings folder, the shipped tool servers and the shell must all work for the agent.
+ *  5c. With --light-updates <dir> (made by scripts/live-update/make-trial.mjs): a light update is
+ *     downloaded, runs at the next start with the agent on it, a broken one goes back by itself,
+ *     and one the site stopped is not started again.
  *  6. Saves screenshots + a JSON report to the evidence dir (uploaded artifact).
  *
  *   node scripts/ci/deepcode-packaged-smoke.mjs [--dist packages/desktop/dist] [--evidence <dir>]
@@ -26,6 +29,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { prepareAgentCheck, runAgentCheck } from "../lib/packaged-agent-check.mjs";
+import { checkLightUpdates, startControlSite } from "../lib/light-update-check.mjs";
 import { walkWelcomeFlow } from "../lib/welcome-flow.mjs";
 import { startFailClosedProxy } from "../lib/zcode-cli-rust-desktop-network.mjs";
 import {
@@ -41,6 +45,7 @@ const opt = (name, fallback) => {
 };
 const distDir = resolve(opt("dist", "packages/desktop/dist"));
 const evidenceDir = resolve(opt("evidence", "dist/smoke-evidence"));
+const lightUpdates = opt("light-updates", null);
 const PRODUCT = "DeepCode Studio";
 const UPSTREAM_HOST = /z\.ai|bigmodel|zhipu|chatglm|cdn-zcode/i;
 const IDLE_NETWORK_MS = 20_000;
@@ -270,9 +275,47 @@ async function main() {
       for (const [name, [ok, detail]] of Object.entries(checks)) (ok ? pass : fail)(name, detail);
     } catch (error) {
       fail("agent.run", String(error?.message ?? error));
-    } finally {
-      agent.model.close();
     }
+    if (lightUpdates) {
+      if (handle) await closeDesktopApp(handle.app);
+      handle = undefined;
+      const site = await startControlSite(resolve(lightUpdates));
+      const lightEnv = { ...env, ...agent.env, DEEPCODE_WEB_ORIGIN: site.origin };
+      try {
+        await checkLightUpdates({
+          site,
+          home: dirs.home,
+          executable,
+          env: lightEnv,
+          launch: () =>
+            launchDesktopApp({
+              electronBinary: executable,
+              env: lightEnv,
+              proxyUrl: proxy.url,
+              packaged: true,
+              extraArgs: ["--lang=ar", `--open-workspace=${agent.workspace}`],
+              timeoutMs: 120_000,
+            }),
+          close: (opened) => closeDesktopApp(opened.app),
+          check: (name, ok, detail) => (ok ? pass : fail)(name, detail),
+          shot: (page, name) =>
+            page
+              .screenshot({ path: join(evidenceDir, `${report.platform}-${name}.png`) })
+              .catch(() => {}),
+          whileRunning: async (opened) => {
+            agent.model.restart();
+            const checks = await runAgentCheck(opened.page, agent.model);
+            for (const [name, [ok, detail]] of Object.entries(checks))
+              (ok ? pass : fail)(`lightUpdate.${name}`, detail);
+          },
+        });
+      } catch (error) {
+        fail("lightUpdate.run", String(error?.message ?? error));
+      } finally {
+        site.close();
+      }
+    }
+    agent.model.close();
   } catch (error) {
     fail("launch", String(error?.stack ?? error));
   } finally {

@@ -86,6 +86,11 @@ async function startScriptedModel() {
   await once(server, "listening");
   return {
     requests,
+    /** Plays the same script again, for a second app start. */
+    restart: () => {
+      requests.length = 0;
+      nextCall = 0;
+    },
     baseUrl: `http://127.0.0.1:${server.address().port}/v1`,
     close: () => {
       server.closeAllConnections();

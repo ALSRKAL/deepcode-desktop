@@ -59,8 +59,8 @@ jobs:
       - name: DeepCode tests (account, deep link, HUD, sync, locale parity)
         run: |
           pnpm --dir packages/deepcode exec vitest run
-          pnpm --dir packages/ui exec vitest run src/store/subscriptionStore.test.ts src/i18n/locale-parity.test.ts src/subscription/DeepCodeAccount.test.ts src/onboarding/welcomeFlowState.test.ts src/lib/browserPermission.test.ts
-          pnpm --dir packages/desktop exec vitest run src/main/desktopOAuthDeepLink.test.ts src/main/desktopDeepLinkUrl.test.ts src/main/macUnsignedUpdate.test.ts src/main/deepcodeAccount.test.ts src/main/desktopApplicationMenu.test.ts src/main/desktopWindowButtonPosition.test.ts src/main/desktopMacTextDirectionBootstrap.test.ts src/main/browserView/browserConsoleLog.test.ts src/main/embeddedBrowserJavaScriptDialog.test.ts scripts/mac-language-folders.test.mjs scripts/preload-bundle.test.mjs
+          pnpm --dir packages/ui exec vitest run src/store/subscriptionStore.test.ts src/i18n/locale-parity.test.ts src/subscription/DeepCodeAccount.test.ts src/onboarding/welcomeFlowState.test.ts src/lib/browserPermission.test.ts src/remote-control/remoteControl.test.ts
+          pnpm --dir packages/desktop exec vitest run src/main/desktopOAuthDeepLink.test.ts src/main/desktopDeepLinkUrl.test.ts src/main/macUnsignedUpdate.test.ts src/main/deepcodeAccount.test.ts src/main/desktopApplicationMenu.test.ts src/main/desktopWindowButtonPosition.test.ts src/live/live.test.ts src/main/remoteControl.test.ts src/main/managedContent.test.ts src/main/desktopMacTextDirectionBootstrap.test.ts src/main/browserView/browserConsoleLog.test.ts src/main/embeddedBrowserJavaScriptDialog.test.ts scripts/mac-language-folders.test.mjs scripts/preload-bundle.test.mjs
           pnpm --dir packages/shared exec vitest run src/browser-use
           pnpm exec vitest run packages/services/src/model-provider/deepcodeAccountConnections.test.ts
       - name: Upstream sync safety (codemods idempotent, identity kept)
@@ -101,9 +101,50 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  # Two light updates (a good and a broken one) signed with a throwaway key. Built once on
+  # Linux and tried on every system below, because that is how real ones reach users.
+  light-trial:
+    name: Light update trial package
+    if: (github.event_name == 'workflow_dispatch' && !inputs.checks_only) || (github.event_name == 'push' && github.ref_type == 'tag')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ZCODE_PREVIEW_IDENTITY: "0"
+      # Remote hosts always use the installed agent, so their files are not part of this.
+      ZCODE_SKIP_REMOTE_ASSETS: "1"
+      DEEPCODE_GATEWAY_URL: https://deepcode.example
+      DEEPCODE_WEB_ORIGIN: https://deepcode.example
+    steps:
+      # Releases carry the real key, so there is nothing to try on a tag.
+      - if: github.ref_type != 'tag'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - if: github.ref_type != 'tag'
+        uses: ./.github/actions/setup-workspace
+      - if: github.ref_type != 'tag'
+        name: Build and sign with a throwaway key
+        run: |
+          node scripts/live-update/make-trial.mjs keys dist/light-trial
+          DEEPCODE_LIVE_PUBLIC_KEY="$(cat dist/light-trial/public-key)"
+          export DEEPCODE_LIVE_PUBLIC_KEY
+          node scripts/codemod/generate-deepcode-builtin.mjs
+          pnpm prepare:desktop-runtime
+          pnpm build:bootstrap
+          node scripts/live-update/make-trial.mjs pack dist/light-trial
+      - if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: light-trial
+          path: dist/light-trial/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
   build:
     name: Build (${{ matrix.target.platform }} ${{ matrix.target.arch }})
-    needs: [checks, remote-assets]
+    needs: [checks, remote-assets, light-trial]
     strategy:
       fail-fast: false
       matrix:
@@ -164,6 +205,23 @@ jobs:
         run: node scripts/bundle-remote-assets.mjs verify
       - name: Bake the gateway address into the built-in provider
         run: node scripts/codemod/generate-deepcode-builtin.mjs
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: github.ref_type != 'tag'
+        with:
+          name: light-trial
+          path: dist/light-trial
+      # Public halves only. An app built without them accepts no light updates and syncs no skills.
+      - name: Keys the app trusts
+        env:
+          LIVE_KEY: ${{ vars.DEEPCODE_LIVE_PUBLIC_KEY }}
+          CONTENT_KEY: ${{ vars.DEEPCODE_CONTENT_PUBLIC_KEY }}
+        run: |
+          [[ "$GITHUB_REF_TYPE" == "tag" ]] || LIVE_KEY="$(cat dist/light-trial/public-key)"
+          [[ -n "$LIVE_KEY" ]] || echo "::warning::No DEEPCODE_LIVE_PUBLIC_KEY: this release will not accept light updates"
+          {
+            echo "DEEPCODE_LIVE_PUBLIC_KEY=$LIVE_KEY"
+            echo "DEEPCODE_CONTENT_PUBLIC_KEY=$CONTENT_KEY"
+          } >> "$GITHUB_ENV"
       - name: Prepare desktop runtime
         run: pnpm prepare:desktop-runtime
       - name: Build workspace and desktop
@@ -172,10 +230,12 @@ jobs:
         run: pnpm bundle:desktop -- --os "$ZCODE_TARGET_OS" --arch "$ZCODE_TARGET_ARCH" --skip-prepare --skip-build
       - name: Launch the packaged app (identity, account bridge, no upstream hosts)
         run: |
+          args=(--evidence dist/smoke-evidence)
+          [[ "$GITHUB_REF_TYPE" == "tag" ]] || args+=(--light-updates dist/light-trial)
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            xvfb-run -a --server-args="-screen 0 1440x900x24" node scripts/ci/deepcode-packaged-smoke.mjs --evidence "dist/smoke-evidence"
+            xvfb-run -a --server-args="-screen 0 1440x900x24" node scripts/ci/deepcode-packaged-smoke.mjs "${args[@]}"
           else
-            node scripts/ci/deepcode-packaged-smoke.mjs --evidence "dist/smoke-evidence"
+            node scripts/ci/deepcode-packaged-smoke.mjs "${args[@]}"
           fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
