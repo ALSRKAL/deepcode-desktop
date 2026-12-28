@@ -154,6 +154,7 @@ import { useOpenPptxElementReference } from "@/v4/composer/useOpenPptxElementRef
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import { useConversationSelectionReferences } from "@/v4/composer/useConversationSelectionReferences.js";
 import { ConversationBackgroundWorkTrigger } from "@/v4/composer/ConversationBackgroundWorkTrigger.js";
+import { PaidModelsNotice } from "@/subscription/PaidModelsNotice.js";
 import { VoiceInputControl } from "@/voice-input/VoiceInputControl.js";
 import { V4ComposerCuaEntry } from "@/v4/composer/V4ComposerCuaEntry.js";
 import {
@@ -2199,6 +2200,12 @@ function ConversationComposerImpl({
           // 旧 ChatViewComposer contextHeaderContent 同款包装（workspace 菜单 + Git 分支）。
           <div className="p-1.5 flex min-w-0 flex-wrap items-center gap-0">{contextHeader}</div>
         ) : null}
+        <PaidModelsNotice
+          provider={draftConfig?.provider}
+          model={draftConfig?.model}
+          modelSelectionView={modelSelectionView}
+          onSelectModel={(nextProvider, nextModel) => handleSelectModel(nextProvider, nextModel, null)}
+        />
         {conversationSelectionLimitReason ? (
           <div
             role="alert"

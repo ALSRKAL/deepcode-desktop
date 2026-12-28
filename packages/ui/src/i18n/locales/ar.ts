@@ -1,5 +1,9 @@
 /** Arabic translations (machine-translated draft; needs human review) */
 const ar: Record<string, string> = {
+  "deepcode.paidLock.badge": "نفد الرصيد",
+  "deepcode.paidLock.message": "انتهى رصيد خطتك، فتوقف هذا النموذج حتى التجديد. النماذج المجانية تعمل. اضغط للتجديد.",
+  "deepcode.paidLock.notice": "انتهى رصيد خطتك، فتوقف {model} حتى التجديد. النماذج المجانية تعمل حتى {date}.",
+  "deepcode.paidLock.useFree": "استخدم {model}",
   "whatsNew.next": "التالي",
   "whatsNew.skip": "تخطي",
   "whatsNew.start": "لنبدأ",

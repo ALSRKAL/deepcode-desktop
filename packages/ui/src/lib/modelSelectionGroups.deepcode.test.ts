@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ZCODE_AGENT_PROVIDER } from "@zcode/shared";
 import type { ModelSelectionView } from "@zcode/services";
 import { buildRegistryModelSelectGroups } from "./modelSelectionGroups.js";
+import { firstFreeModel } from "@/subscription/PaidModelsNotice.js";
 import { setDeepCodeServerModels } from "./deepcodeModels.js";
 
 function view(models: string[]): ModelSelectionView {
@@ -65,6 +66,27 @@ describe("DeepCode model menu", () => {
         ["DeepCode Spark", "Free · deep reasoning · 1M context"],
         ["DeepCode Swift", "Free · reasoning · 256K context"],
       ]);
+    } finally {
+      setDeepCodeServerModels([]);
+    }
+  });
+
+  it("without credits, paid models are locked with the reason and free ones stay open", () => {
+    setDeepCodeServerModels([
+      { id: "deepcode-max", name: "DeepCode Max", description: null, free: false },
+      { id: "deepcode-swift", name: "DeepCode Swift", description: null, free: true },
+    ]);
+    try {
+      const models = view(["deepcode-swift", "deepcode-max"]);
+      const [group] = buildRegistryModelSelectGroups(ZCODE_AGENT_PROVIDER, models, {
+        deepcode: { ...labels.deepcode, paidLocked: { badge: "No credits", message: "Renew" } },
+      });
+      expect(group!.items.map((i) => [i.name, i.lockedBadge, i.lockedMessage])).toEqual([
+        ["DeepCode Max", "No credits", "Renew"],
+        ["DeepCode Swift", undefined, undefined],
+      ]);
+      expect(firstFreeModel(models)).toEqual({ providerId: "account:deepcode", modelId: "deepcode-swift" });
+      expect(firstFreeModel(view(["deepcode-max"]))).toBeNull();
     } finally {
       setDeepCodeServerModels([]);
     }

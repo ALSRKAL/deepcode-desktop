@@ -57,6 +57,17 @@ export function lockFromError(code: string): LockReason | null {
   }
 }
 
+/**
+ * 余额用尽但周期未到：付费模型停用，免费模型继续（docs/specs/out-of-credits.md）。
+ * 旧网关不返回 paidLock，此时保持原有的整体锁定行为。
+ */
+export function paidLockOf(
+  state: Pick<SubscriptionState, "snapshot" | "lock">,
+): { renewUrl: string } | null {
+  if (state.lock !== null) return null;
+  return state.snapshot?.paidLock ?? null;
+}
+
 /** severity 阈值（docs/plan/01 §7.2）：≥80% warn，≥95% 或 ≤3 天 critical，locked 覆盖一切。 */
 export function severityOfInput(percentUsed: number, daysLeft: number, locked: boolean): SubscriptionSeverity {
   if (locked) return "locked";

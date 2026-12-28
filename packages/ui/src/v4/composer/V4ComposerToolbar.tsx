@@ -54,7 +54,9 @@ import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { useSubscriptionStore } from "@/store/subscriptionStore.js";
+import { TriangleAlert } from "lucide-react";
+import { isPaidDeepCodeModel } from "@/lib/deepcodeModels.js";
+import { paidLockOf, useSubscriptionStore } from "@/store/subscriptionStore.js";
 import {
   resolveDraftDisplayedConfig,
   resolveDraftModelThoughtOption,
@@ -188,6 +190,7 @@ function V4ComposerModelControlsImpl({
 
   // Rebuild the menu when the gateway sends new model names (free slots rotate).
   const deepcodeServerModels = useSubscriptionStore((s) => s.snapshot?.models);
+  const paidLocked = useSubscriptionStore((s) => paidLockOf(s) !== null);
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     if (!modelSelectionView) return [];
     return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, {
@@ -223,9 +226,19 @@ function V4ComposerModelControlsImpl({
         premiumGroupLabel: intl.formatMessage({ id: "deepcode.models.premiumGroup" }),
         onRequestBadge: intl.formatMessage({ id: "deepcode.models.onRequest" }),
         onRequestMessage: intl.formatMessage({ id: "deepcode.models.onRequestMessage" }),
+        ...(paidLocked
+          ? {
+              paidLocked: {
+                badge: intl.formatMessage({ id: "deepcode.paidLock.badge" }),
+                message: intl.formatMessage({ id: "deepcode.paidLock.message" }),
+              },
+            }
+          : {}),
       },
     });
-  }, [displayProvider, intl, modelSelectionView, deepcodeServerModels]);
+  }, [displayProvider, intl, modelSelectionView, deepcodeServerModels, paidLocked]);
+  const selectedModelStopped =
+    paidLocked && Boolean(effectiveConfig?.model) && isPaidDeepCodeModel(effectiveConfig?.model ?? "");
 
   // DeepCode：点击当前计划不含的模型（或“按需开通”的高端模型）→ 打开网站的订阅页。
   const deepcodeBridge = usePlatform().deepcode;
@@ -546,14 +559,22 @@ function V4ComposerModelControlsImpl({
           reasoningShortcutLabel={thoughtShortcutLabel}
           onReasoningValueChange={handleThoughtValueChange}
           triggerBadge={
-            thoughtLabel ? (
-              <span
-                data-composer-collapse-priority="3"
-                className="text-foreground-subtle data-[composer-compact=true]:hidden group-data-[composer-model-icon=true]/toolbar:hidden"
-              >
-                {thoughtLabel}
-              </span>
-            ) : null
+            <>
+              {selectedModelStopped ? (
+                <TriangleAlert
+                  className="size-3.5 shrink-0 text-warning"
+                  aria-label={intl.formatMessage({ id: "deepcode.paidLock.badge" })}
+                />
+              ) : null}
+              {thoughtLabel ? (
+                <span
+                  data-composer-collapse-priority="3"
+                  className="text-foreground-subtle data-[composer-compact=true]:hidden group-data-[composer-model-icon=true]/toolbar:hidden"
+                >
+                  {thoughtLabel}
+                </span>
+              ) : null}
+            </>
           }
           disabled={disabled || recoveryPending || modelSelectionState.status !== "ready"}
           tooltipTitle={modelTriggerDisplay.fullLabel}

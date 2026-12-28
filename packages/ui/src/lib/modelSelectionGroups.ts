@@ -11,6 +11,7 @@ import { shouldShowModelVisionBadge } from "@/lib/modelVisionBadge.js";
 import {
   deepCodeModelInfo,
   deepCodeModelRank,
+  isPaidDeepCodeModel,
   isDeepCodeProviderId,
   type DeepCodePlanTier,
 } from "@/lib/deepcodeModels.js";
@@ -34,6 +35,8 @@ export interface ModelProviderGroupLabelOptions {
     premiumGroupLabel: string;
     onRequestBadge: string;
     onRequestMessage: string;
+    /** Set while credits are used up: paid models are shown but cannot be chosen. */
+    paidLocked?: { badge: string; message: string };
   };
 }
 
@@ -157,6 +160,14 @@ function withDeepCodePresentation(
   // Strength order from the server (DeepCode Max, then the free models strongest first).
   const idOf = (key: string) => key.slice(key.lastIndexOf(":") + 1);
   primary.items = [...primary.items].sort((a, b) => deepCodeModelRank(idOf(a.key)) - deepCodeModelRank(idOf(b.key)));
+  const { paidLocked } = deepcode;
+  if (paidLocked) {
+    primary.items = primary.items.map((item) =>
+      isPaidDeepCodeModel(idOf(item.key))
+        ? { ...item, lockedBadge: paidLocked.badge, lockedMessage: paidLocked.message }
+        : item,
+    );
+  }
   // Every public plan offers the same models (owner decision 2026-12-02), so there are
   // no locked rows: the menu shows only models the account can use right now.
   // No "on request" premium group (owner decision 2026-12-02): the menu shows only

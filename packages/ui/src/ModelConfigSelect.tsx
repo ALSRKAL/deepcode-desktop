@@ -33,7 +33,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip.js";
-import { AlertCircle, CheckIcon, ChevronDownIcon, LoaderIcon, PackageIcon, SearchIcon } from "lucide-react";
+import {
+  AlertCircle,
+  CheckIcon,
+  ChevronDownIcon,
+  LoaderIcon,
+  PackageIcon,
+  SearchIcon,
+  TriangleAlert,
+} from "lucide-react";
 import {
   TID_CHAT_MODEL_SELECT_GROUP,
   TID_CHAT_MODEL_SELECT_ITEM,
@@ -391,7 +399,11 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
                       event.stopPropagation();
                     }}
                   >
-                    <AlertCircle className="size-4" />
+                    {item.lockedBadge ? (
+                      <TriangleAlert className="size-4 text-warning" />
+                    ) : (
+                      <AlertCircle className="size-4" />
+                    )}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="right" align="center" sideOffset={6}>

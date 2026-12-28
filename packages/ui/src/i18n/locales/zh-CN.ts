@@ -1,5 +1,9 @@
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
+  "deepcode.paidLock.badge": "额度已用完",
+  "deepcode.paidLock.message": "套餐额度已用完，续订前此模型不可用；免费模型仍可使用。点击续订。",
+  "deepcode.paidLock.notice": "套餐额度已用完，续订前 {model} 不可用。免费模型可继续使用至 {date}。",
+  "deepcode.paidLock.useFree": "使用 {model}",
   "whatsNew.next": "下一页",
   "whatsNew.skip": "跳过",
   "whatsNew.start": "开始使用",

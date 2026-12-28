@@ -130,6 +130,11 @@ export function deepCodeModelInfo(modelId: string): DeepCodeModelInfo | undefine
   };
 }
 
+/** Costs credits, as told by the server; unknown models are not called paid. */
+export function isPaidDeepCodeModel(modelId: string): boolean {
+  return serverModels.some((m) => m.id === modelId && !m.free);
+}
+
 /** Menu position: the server's order when it sent one, else the built-in order. */
 export function deepCodeModelRank(modelId: string): number {
   const s = serverModels.findIndex((m) => m.id === modelId);

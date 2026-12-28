@@ -4,6 +4,7 @@ import {
   createSubscriptionStore,
   deriveDaysLeft,
   lockFromError,
+  paidLockOf,
   severityOfInput,
 } from "@/store/subscriptionStore.js";
 import type { SubscriptionStatusResponse } from "@zcode/deepcode";
@@ -106,6 +107,16 @@ describe("lock derivation (D-02)", () => {
     expect(store.getState().lock?.reason).toBe("quota_exhausted");
     store.getState().applyStatus(status({ lock: null }));
     expect(store.getState().lock).toBeNull();
+  });
+
+  it("out of credits with free models left stops paid models without locking the app", () => {
+    const store = createSubscriptionStore();
+    expect(paidLockOf(store.getState())).toBeNull();
+    store.getState().applyStatus(status({ lock: null, paidLock: { renewUrl: "https://x/dashboard/billing" } }));
+    expect(store.getState().lock).toBeNull();
+    expect(paidLockOf(store.getState())).toEqual({ renewUrl: "https://x/dashboard/billing" });
+    store.getState().applyStatus(status({ lock: null, paidLock: null }));
+    expect(paidLockOf(store.getState())).toBeNull();
   });
 
   it("reset signs out and locks", () => {

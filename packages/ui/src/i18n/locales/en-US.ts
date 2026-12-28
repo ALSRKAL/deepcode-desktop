@@ -1,5 +1,9 @@
 /** English translations */
 const enUS: Record<string, string> = {
+  "deepcode.paidLock.badge": "No credits",
+  "deepcode.paidLock.message": "Your plan's credits are used up, so this model is off until you renew. Free models still work. Click to renew.",
+  "deepcode.paidLock.notice": "Your plan's credits are used up, so {model} is off until you renew. Free models keep working until {date}.",
+  "deepcode.paidLock.useFree": "Use {model}",
   "whatsNew.next": "Next",
   "whatsNew.skip": "Skip",
   "whatsNew.start": "Get started",
