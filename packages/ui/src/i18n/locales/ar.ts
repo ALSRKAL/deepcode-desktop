@@ -3994,6 +3994,7 @@ const ar: Record<string, string> = {
   "chat.toolbar.model.label": "اختيار النموذج",
   "chat.toolbar.draftConfigWriteFailed": "فشل تحديث الإعدادات. حاول مرة أخرى.",
   "chat.toolbar.model.description": "اختر النموذج المستخدم في هذه المهمة. يفتح الاختصار قائمة النموذج.",
+  "chat.toolbar.model.effortFixed": "هذا النموذج له درجة واحدة ثابتة",
   "chat.toolbar.model.manageModels": "إدارة النماذج",
   "chat.toolbar.model.searchPlaceholder": "بحث في النماذج...",
   "chat.toolbar.model.effort": "الجهد",

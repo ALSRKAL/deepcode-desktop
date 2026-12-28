@@ -13,3 +13,7 @@ The model menu (Ctrl+M) shows how hard the model thinks as one slider.
 - Low is always on the left, in every language.
 - The slider is the only effort control in the prompt box. The current level is shown in grey next
   to the model name, so Ctrl+T (next level) has a visible result.
+- Changing the level re-reads the model list from the host. The menu keeps showing the last list of
+  the same host during that read, so a drag crosses all levels in one movement. Sending still waits
+  for the new list.
+- A model with one level shows the level and a short note, not a slider that cannot move.

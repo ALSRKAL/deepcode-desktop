@@ -4756,6 +4756,7 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.model.manageModels": "管理模型",
   "chat.toolbar.model.searchPlaceholder": "搜索模型...",
   "chat.toolbar.model.effort": "推理强度",
+  "chat.toolbar.model.effortFixed": "此模型只有一个固定档位",
   "chat.toolbar.model.empty": "未找到匹配模型",
   "chat.toolbar.modelSwitch.stage.settingModel": "正在切换模型...",
   "chat.toolbar.modelSwitch.stage.fallbackConfigOption": "正在回退配置接口...",

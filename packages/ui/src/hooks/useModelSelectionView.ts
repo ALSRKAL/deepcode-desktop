@@ -8,7 +8,8 @@ import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js"
 import { logger } from "@/logger.js";
 
 export type ModelSelectionState =
-  | { status: "loading" }
+  /** previousView：同一 Host 只因选择变化而重读时的上一份 View，只供菜单继续显示，不能用于提交。 */
+  | { status: "loading"; previousView?: ModelSelectionView }
   | { status: "ready"; view: ModelSelectionView }
   | { status: "unavailable"; reason: "remote-waiting" | "missing-target" }
   | { status: "error"; error: Error };
@@ -18,7 +19,7 @@ export interface ModelSelectionRead {
   reload(): void;
 }
 
-interface OwnedModelSelectionState {
+export interface OwnedModelSelectionState {
   service: IModelSelectionService | null;
   enabled: boolean;
   unavailableReason: "remote-waiting" | "missing-target";
@@ -42,10 +43,25 @@ function initialState(
   service: IModelSelectionService | null,
   enabled: boolean,
   unavailableReason: "remote-waiting" | "missing-target",
+  previousView?: ModelSelectionView,
 ): ModelSelectionState {
   return enabled && service
-    ? { status: "loading" }
+    ? { status: "loading", ...(previousView ? { previousView } : {}) }
     : { status: "unavailable", reason: unavailableReason };
+}
+
+/**
+ * Bug 原因：换一档思考强度就会改变读取输入，View 立即退回 loading，菜单内容被卸载，
+ * 正在拖动的滑块从鼠标下消失，只能走一档。同一 Host 的候选不随选择变化，重读期间继续带着。
+ */
+export function retainedView(
+  owned: OwnedModelSelectionState,
+  service: IModelSelectionService | null,
+  enabled: boolean,
+): ModelSelectionView | undefined {
+  if (!service || !enabled || owned.service !== service || !owned.enabled) return undefined;
+  if (owned.state.status === "ready") return owned.state.view;
+  return owned.state.status === "loading" ? owned.state.previousView : undefined;
 }
 
 /** 订阅明确 Host Service；返回状态在同一次 render 即绑定新 owner，不暴露旧 Host View。 */
@@ -77,7 +93,12 @@ export function useModelSelectionServiceView(
     owned.unavailableReason === unavailableReason;
   const visibleState = ownerMatches
     ? owned.state
-    : initialState(normalizedService, enabled, unavailableReason);
+    : initialState(
+        normalizedService,
+        enabled,
+        unavailableReason,
+        retainedView(owned, normalizedService, enabled),
+      );
 
   useEffect(() => {
     generationRef.current += 1;
@@ -96,7 +117,14 @@ export function useModelSelectionServiceView(
       enabled,
       unavailableReason,
       inputKey,
-      state: retainedReady ?? initialState(normalizedService, enabled, unavailableReason),
+      state:
+        retainedReady ??
+        initialState(
+          normalizedService,
+          enabled,
+          unavailableReason,
+          retainedView(previous, normalizedService, enabled),
+        ),
     });
     if (!enabled || !normalizedService) return;
 

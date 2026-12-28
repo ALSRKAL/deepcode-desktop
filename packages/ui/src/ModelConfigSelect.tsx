@@ -774,16 +774,23 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
                       </kbd>
                     ) : null}
                   </div>
-                  <EffortSlider
-                    index={currentReasoningIndex}
-                    count={reasoningLevels.length}
-                    label={effortLabel}
-                    valueText={currentReasoningLabel}
-                    onIndexChange={(index) => {
-                      const next = reasoningLevelValue(reasoningLevels, index);
-                      if (next) onReasoningValueChange?.(next);
-                    }}
-                  />
+                  {reasoningLevels.length > 1 ? (
+                    <EffortSlider
+                      index={currentReasoningIndex}
+                      count={reasoningLevels.length}
+                      label={effortLabel}
+                      valueText={currentReasoningLabel}
+                      onIndexChange={(index) => {
+                        const next = reasoningLevelValue(reasoningLevels, index);
+                        if (next) onReasoningValueChange?.(next);
+                      }}
+                    />
+                  ) : (
+                    // 只有一档时没有可拖的东西；画出滑块会让人以为它坏了。
+                    <p className="mt-1 text-ui-xs text-foreground-subtlest" data-model-effort-fixed="true">
+                      {intl.formatMessage({ id: "chat.toolbar.model.effortFixed" })}
+                    </p>
+                  )}
                 </div>
               ) : null}
               {renderedFooterActions.length > 0 ? (

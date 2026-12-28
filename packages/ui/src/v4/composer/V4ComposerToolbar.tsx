@@ -123,7 +123,7 @@ export interface V4ComposerToolbarProps {
 function V4ComposerModelControlsImpl({
   workspacePath,
   workspaceIdentity,
-  modelSelectionView = null,
+  modelSelectionView: readyModelSelectionView = null,
   modelSelectionState = MODEL_SELECTION_LOADING_STATE,
   modelSelectionReload,
   provider,
@@ -140,6 +140,10 @@ function V4ComposerModelControlsImpl({
 }: V4ComposerToolbarProps) {
   const { intl, locale } = useZCodeIntl();
   const displayProvider = provider ?? ZCODE_AGENT_PROVIDER;
+  // 换档触发的重读期间沿用上一份候选，菜单和滑块不能被卸载；提交门禁在 SessionPane，不受影响。
+  const modelSelectionView =
+    readyModelSelectionView ??
+    (modelSelectionState.status === "loading" ? (modelSelectionState.previousView ?? null) : null);
   // 配置面读取：workspace 缺省目录（taskId=null），不读旧会话态。
   const { error: configOptionsError } = useToolbarConfigOptions(
     workspacePath,
@@ -238,7 +242,9 @@ function V4ComposerModelControlsImpl({
     });
   }, [displayProvider, intl, modelSelectionView, deepcodeServerModels, paidLocked]);
   const selectedModelStopped =
-    paidLocked && Boolean(effectiveConfig?.model) && isPaidDeepCodeModel(effectiveConfig?.model ?? "");
+    paidLocked &&
+    Boolean(effectiveConfig?.model) &&
+    isPaidDeepCodeModel(effectiveConfig?.model ?? "");
 
   // DeepCode：点击当前计划不含的模型（或“按需开通”的高端模型）→ 打开网站的订阅页。
   const deepcodeBridge = usePlatform().deepcode;
@@ -461,6 +467,14 @@ function V4ComposerModelControlsImpl({
     thoughtOption?.type === "select" ? String(thoughtOption.currentValue ?? "") : "";
   const thoughtLabelId = thoughtLevelLabelId(thoughtValue);
   const thoughtLabel = thoughtLabelId ? intl.formatMessage({ id: thoughtLabelId }) : thoughtValue;
+  const thoughtLevelLabels = [
+    ...new Set(
+      (thoughtOption?.type === "select" ? (thoughtOption.options ?? []) : []).map((option) => {
+        const labelId = thoughtLevelLabelId(String(option.value));
+        return labelId ? intl.formatMessage({ id: labelId }) : String(option.value);
+      }),
+    ),
+  ];
   const isModelOptionLocked = useCallback(() => false, []);
 
   // 键盘热键（旧 useToolbarShortcutBindings）：Ctrl+M 打开模型菜单、Ctrl+T 循环思考深度。
@@ -569,14 +583,24 @@ function V4ComposerModelControlsImpl({
               {thoughtLabel ? (
                 <span
                   data-composer-collapse-priority="3"
-                  className="text-foreground-subtle data-[composer-compact=true]:hidden group-data-[composer-model-icon=true]/toolbar:hidden"
+                  className="inline-grid text-start text-foreground-subtle data-[composer-compact=true]:hidden group-data-[composer-model-icon=true]/toolbar:hidden"
                 >
-                  {thoughtLabel}
+                  {/* 各档名称叠在同一格：宽度不随档位变，否则菜单会在拖动滑块时跟着按钮移动。 */}
+                  {thoughtLevelLabels.map((label) => (
+                    <span
+                      key={label}
+                      aria-hidden="true"
+                      className="invisible col-start-1 row-start-1"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                  <span className="col-start-1 row-start-1">{thoughtLabel}</span>
                 </span>
               ) : null}
             </>
           }
-          disabled={disabled || recoveryPending || modelSelectionState.status !== "ready"}
+          disabled={disabled || recoveryPending || !modelSelectionView}
           tooltipTitle={modelTriggerDisplay.fullLabel}
           shortcutLabel={modelShortcutLabel}
           triggerRef={modelTriggerRef}
