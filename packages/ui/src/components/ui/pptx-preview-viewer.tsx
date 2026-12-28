@@ -221,7 +221,7 @@ function RenderedPage({
           renderer 只能操作下面不包含 React 子节点的独立 leaf mount。 */}
       <div
         data-zcode-pptx-render-surface=""
-        className="absolute left-0 top-0 origin-top-left"
+        className="absolute [left:0] top-0 origin-top-left"
         style={{
           width: document.pageSize.width,
           height: document.pageSize.height,

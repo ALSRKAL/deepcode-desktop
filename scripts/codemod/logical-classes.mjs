@@ -9,6 +9,7 @@
  * 谨慎项（默认跳过，见 SKIP_FILES）：
  * - 拖拽手柄、窗口控件位置等刻意物理的用法；
  * - LtrIsland 内部的绝对定位覆盖层。
+ * 单处刻意物理定位写成任意属性 [left:0]，本脚本不会改它。
  * 应用后用 git diff 复核；可随时 checkout 单个文件后重跑。
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -40,8 +41,9 @@ const REPLACEMENTS = [
   [/(^|[\s"'`])rounded-r-([a-z0-9[\]./-]+)/g, "$1rounded-e-$2"],
   // 居中（left-1/2 + -translate-x-1/2）必须保持物理方向：translate 不随 RTL 翻转，
   // 改成 start-1/2 后阿拉伯语界面的对话框会向左偏出窗口。
-  [/(^|[\s"'`])left-(?!1\/2|\[50%\])([a-z0-9[\]./-]+)/g, "$1start-$2"],
-  [/(^|[\s"'`])right-([a-z0-9[\]./-]+)/g, "$1end-$2"],
+  // left-center / right-center 是浮动窗口的吸附位置名，不是样式类；改名后吸附到左右边缘会失效。
+  [/(^|[\s"'`])left-(?!1\/2|\[50%\]|center\b)([a-z0-9[\]./-]+)/g, "$1start-$2"],
+  [/(^|[\s"'`])right-(?!center\b)([a-z0-9[\]./-]+)/g, "$1end-$2"],
   // space-x/y 是物理方向偶联，逻辑等价是 gap
   [/(^|[\s"'`])space-x-([a-z0-9[\]./-]+)/g, "$1gap-$2"],
 ];

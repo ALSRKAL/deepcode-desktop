@@ -996,7 +996,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0.5 left-0 rounded-full bg-background transition-[opacity,transform,width] duration-200 ease-out"
+                  className="pointer-events-none absolute inset-y-0.5 [left:0] rounded-full bg-background transition-[opacity,transform,width] duration-200 ease-out"
                   style={primaryTaskIndicatorStyle}
                 />
                 <TabsTrigger

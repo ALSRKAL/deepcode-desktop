@@ -37,6 +37,9 @@ test("logical-class codemod keeps centring physical (RTL dialogs left the window
   const centred = 'className="fixed left-1/2 -translate-x-1/2" className="left-[50%] translate-x-[-50%]"';
   assert.equal(toLogicalClasses(centred), centred);
   assert.equal(toLogicalClasses('"left-1 left-12"'), '"start-1 start-12"');
+  // Snap positions of the floating chat are names, not classes; [left:0] is meant to stay physical.
+  const physical = '"left-center" "right-center" className="absolute [left:0]"';
+  assert.equal(toLogicalClasses(physical), physical);
 });
 
 test("logical-class codemod re-derives a file from a newer upstream version", () => {

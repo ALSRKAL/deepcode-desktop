@@ -46,7 +46,7 @@ function SceneWindow({
 function SceneCursor({ x, y, pressed }: { x: number; y: number; pressed: boolean }) {
   return (
     <span
-      className="absolute top-0 left-0 transition-transform duration-700 ease-out"
+      className="absolute top-0 [left:0] transition-transform duration-700 ease-out"
       style={{ transform: `translate(${x}px, ${y}px)` }}
     >
       <MousePointer2Icon
