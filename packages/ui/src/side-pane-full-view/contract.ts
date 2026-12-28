@@ -32,8 +32,8 @@ export interface SidePaneFullViewController {
 export type FloatingAnchor =
   | "top-left"
   | "top-right"
-  | "start-center"
-  | "end-center"
+  | "left-center"
+  | "right-center"
   | "bottom-left"
   | "bottom-center"
   | "bottom-right";
