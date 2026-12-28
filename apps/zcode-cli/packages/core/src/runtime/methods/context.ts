@@ -21,6 +21,7 @@ import {
   createReadFileStateKey,
   normalizeReadFileStateMtimeMs,
 } from "../../tool/read-file-state.js";
+import { BROWSER_TOOL_NAME, BROWSER_TOOL_SERVER_NAME } from "@zcode/shared/browser-tool";
 import { resolveEnabledProjectMemoryRoot } from "../helpers/project-memory.js";
 import { buildContextHistoryEntries } from "./context-history-entries.js";
 import { resolveRuntimeEmbeddedSearchEnabled } from "./embedded-search-branch.js";
@@ -145,10 +146,37 @@ export function createContextBuilderFromSnapshot(
     language: this.config.language,
     outputStyle: this.config.outputStyle,
     compact: this.config.compact,
-    guidanceToolNames: this.getTools(options.model).map((tool) => tool.name),
+    guidanceToolNames: resolveGuidanceToolNames(this, options.model),
   };
 
   return createContextBuilder(contextConfig).setToolRegistry(this.registry);
+}
+
+/**
+ * 系统提示在 MCP 连接完成前就已生成并固定（提示缓存依赖它不变），只看当下的工具表会让
+ * 首轮起整个会话都缺少浏览器的使用时机说明。官方 node_repl 已配置且宿主提供浏览器时，
+ * 这个工具必然随后注册，因此提前计入。
+ */
+export function resolveGuidanceToolNames(
+  runtime: AgentRuntimeInternal,
+  model: Model | undefined,
+): readonly string[] {
+  const names = runtime.getTools(model).map((tool) => tool.name);
+  if (names.includes(BROWSER_TOOL_NAME) || !isBrowserToolExpected(runtime)) return names;
+  return [...names, BROWSER_TOOL_NAME];
+}
+
+function isBrowserToolExpected(runtime: AgentRuntimeInternal): boolean {
+  const { config } = runtime;
+  // MCP 已完成注册后，工具表就是事实：没有注册成功的浏览器不能写进提示。
+  if (runtime.mcpToolsRegistered || !runtime.browserControlPort) return false;
+  if (config.runtimeFeatures?.browserUse !== true || config.mcp?.enabled === false) return false;
+  if (!config.mcp?.servers?.[BROWSER_TOOL_SERVER_NAME]) return false;
+  const allowed = config.toolAllowlist;
+  return (
+    (allowed === undefined || allowed.includes(BROWSER_TOOL_NAME)) &&
+    config.toolDisallowlist?.includes(BROWSER_TOOL_NAME) !== true
+  );
 }
 
 export async function loadProjectMemoryRoot(

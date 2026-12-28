@@ -136,6 +136,8 @@ export interface BrowserCommandResult {
   element?: BrowserSnapshotElement;
   /** getDialog 返回：当前 JS 弹窗信息；无弹窗时为 null。 */
   dialog?: BrowserDialog | null;
+  /** consoleMessages 返回：当前页面的控制台错误与警告，旧的在前。 */
+  consoleMessages?: { level: "error" | "warning"; text: string; source?: string }[];
   recording?: BrowserRecordingJob;
   error?: { code: BrowserErrorCode; message: string; sideEffect?: "none" | "uncertain" };
   meta?: BrowserResponseMeta;

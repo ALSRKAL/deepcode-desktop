@@ -36,7 +36,13 @@ export function recordBrowserTurnToolResult(input: {
   toolName: string;
   turnId: TurnId;
 }): void {
-  if (input.toolName !== "js" && input.toolName !== "mcp__node_repl__js") return;
+  if (
+    input.toolName !== "js" &&
+    input.toolName !== "mcp__node_repl__js" &&
+    input.toolName !== "mcp__node_repl__browser"
+  ) {
+    return;
+  }
   const output = asRecord(input.output);
   const responseMeta = asRecord(output?._meta) ?? asRecord(output?.responseMeta);
   const candidate = asRecord(responseMeta?.["zcode/browserTurnScreenshot"]);

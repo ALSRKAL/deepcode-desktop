@@ -24,6 +24,7 @@ import {
   type ResolvedPermissionCapability,
 } from "./capability-resolution.js";
 import { isPreapprovedWebFetchRequest, matchesProjectRules } from "./rule-evaluation.js";
+import { isBrowserToolContext, isPreapprovedBrowserToolCall } from "./browser-tool-policy.js";
 import { resolvePlanModeTransitionPermission } from "./plan-mode-policy.js";
 import { isPreapprovedWorkflowDraftWrite } from "./workflow-draft-path.js";
 import { applyPermissionUpdates } from "../tool/executor/permission-rules.js";
@@ -48,6 +49,8 @@ export interface PermissionContext {
    * 可选：拿不到工作目录的调用方照常按其余规则判定，不会因此少一层确认。
    */
   workingDirectory?: string;
+  /** 会话浏览器当前的地址；只有 `browser` 工具的判定使用，未知时按外部网站处理。 */
+  browserPageUrl?: string;
 }
 
 export interface PermissionToolCapability {
@@ -184,7 +187,18 @@ export class PermissionService {
       );
     }
 
-    if (planEnabled) {
+    // 用户自己的本机页面和查看已打开的页面不需要确认；排在项目 deny / ask 之后，用户的规则仍然优先。
+    if (isPreapprovedBrowserToolCall(context)) {
+      return allowDecision(
+        context,
+        capability,
+        "tool.browser.preapproved",
+        "Local pages and looking at an open page do not need approval",
+      );
+    }
+
+    // plan 模式放行所有非破坏性 MCP 工具，但在外部网站上点击、提交不是"只读规划"。
+    if (planEnabled && !isBrowserToolContext(context)) {
       return this.checkPlanMode(context, capability);
     }
 

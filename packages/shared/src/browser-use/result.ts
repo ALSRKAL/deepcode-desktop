@@ -88,6 +88,16 @@ export const browserRecordingJobSchema = z
   .strict();
 export type BrowserRecordingJob = z.infer<typeof browserRecordingJobSchema>;
 
+/** 页面控制台的一条错误或警告；source 是脚本地址（可带行号）。 */
+export const browserConsoleMessageSchema = z
+  .object({
+    level: z.enum(["error", "warning"]),
+    text: z.string(),
+    source: z.string().optional(),
+  })
+  .strict();
+export type BrowserConsoleMessage = z.infer<typeof browserConsoleMessageSchema>;
+
 /**
  * browser 命令的统一结果（agent BrowserControlPort / 协议 result / main executor 三处同源）。
  * 截图走 image；导航/getState 回 state；snapshot 回 snapshot；list 回 tabs；失败回结构化 error。
@@ -113,6 +123,8 @@ export const browserCommandResultSchema = z
     element: browserSnapshotElementSchema.optional(),
     /** getDialog 返回：当前 JS 弹窗信息；无弹窗时为 null。 */
     dialog: browserDialogSchema.nullable().optional(),
+    /** consoleMessages 返回：当前页面的控制台错误与警告，旧的在前。 */
+    consoleMessages: z.array(browserConsoleMessageSchema).optional(),
     /** WebView 异步录制任务；main 临时 path 会在 Host materialize 后改写为 workspace path。 */
     recording: browserRecordingJobSchema.optional(),
     error: z

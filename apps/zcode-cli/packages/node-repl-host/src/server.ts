@@ -1,4 +1,8 @@
 import { safeLogArgs } from "@zcode/shared";
+import {
+  BROWSER_TOOL_SHORT_NAME,
+  parseBrowserToolInput,
+} from "@zcode/shared/browser-tool";
 import { resolve } from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { INVALID_PARAMS, Server, type Tool } from "@modelcontextprotocol/server";
@@ -19,6 +23,15 @@ import { assembleComputerUseRuntimeAsync, probeGnomeEnvironment } from "@zcode/z
 import { z } from "zod";
 import { createBrowserBridgeGlobals, type ActiveNodeReplCall } from "./browser-bridge.js";
 import {
+  BROWSER_TOOL_TIMEOUT_MS,
+  browserTool,
+  describeBrowserInputProblem,
+  executeBrowserTool,
+  isBrowserToolAvailable,
+  rememberPageUrl,
+  toolError,
+} from "./browser-tool-call.js";
+import {
   createComputerUseBridgeGlobals,
   type ActiveCuaNodeReplCall,
   type NodeReplCuaBrokerConnection,
@@ -29,6 +42,7 @@ import {
   installNodeReplProcessGuards,
   installNodeReplShutdownTriggers,
 } from "./process-lifecycle.js";
+import { ProjectFileSites } from "./project-file-site.js";
 import { toMcpRunResult } from "./result.js";
 import {
   JS_TOOL_DESCRIPTION,
@@ -160,13 +174,21 @@ export function createInProcessNodeReplExecutor(): NodeReplExecutor {
 }
 
 export function createNodeReplMcpRuntime(
-  input: { executeJs?: NodeReplExecutor; cuaRuntime?: ComputerUseRuntime } = {},
+  input: {
+    executeJs?: NodeReplExecutor;
+    cuaRuntime?: ComputerUseRuntime;
+    /** 测试用；默认按环境判断是否提供 `browser`。 */
+    browserTool?: boolean;
+  } = {},
 ): NodeReplMcpRuntime {
   const executeJs = input.executeJs ?? executeJsInWorker;
   const cuaRuntime = input.cuaRuntime;
   const cuaBroker = cuaRuntime
     ? createNodeReplCuaBroker({ runtime: cuaRuntime, platform: process.platform })
     : undefined;
+  const browserToolAvailable = input.browserTool ?? isBrowserToolAvailable();
+  const projectFileSites = new ProjectFileSites();
+  const lastPageUrls = new Map<string, string>();
   const queues = new Map<string, Promise<void>>();
   const activeCalls = new Set<AbortController>();
   let disposed = false;
@@ -192,7 +214,9 @@ export function createNodeReplMcpRuntime(
     { capabilities: { tools: {} }, instructions: NODE_REPL_SERVER_INSTRUCTIONS },
   );
 
-  server.setRequestHandler("tools/list", async () => ({ tools }));
+  server.setRequestHandler("tools/list", async () => ({
+    tools: browserToolAvailable ? [browserTool, ...tools] : tools,
+  }));
   server.setRequestHandler("tools/call", async (request, extra) => {
     if (disposed) throw new Error("node_repl runtime is disposed");
     const name = request.params.name;
@@ -224,7 +248,34 @@ export function createNodeReplMcpRuntime(
             syncTimeoutMs: Math.min(timeoutMs, MAX_SYNC_TIMEOUT_MS),
             cuaBroker: cuaBroker?.connection,
           });
+          rememberPageUrl(lastPageUrls, sessionKey, run.responseMeta);
           return toMcpRunResult(run);
+        } finally {
+          activeCalls.delete(callController);
+        }
+      });
+    }
+    if (name === BROWSER_TOOL_SHORT_NAME && browserToolAvailable) {
+      const action = parseBrowserToolInput(request.params.arguments);
+      if (!action) return toolError(describeBrowserInputProblem(request.params.arguments));
+      return await serialized(sessionKey, async () => {
+        const callController = new AbortController();
+        activeCalls.add(callController);
+        try {
+          const result = await executeBrowserTool({
+            action,
+            documentationRoot: browserDocumentationRoot,
+            lastSeenUrl: lastPageUrls.get(sessionKey),
+            requestMeta,
+            sites: projectFileSites,
+            signal: AbortSignal.any([
+              extra.mcpReq.signal,
+              callController.signal,
+              AbortSignal.timeout(BROWSER_TOOL_TIMEOUT_MS),
+            ]),
+          });
+          rememberPageUrl(lastPageUrls, sessionKey, result._meta);
+          return result;
         } finally {
           activeCalls.delete(callController);
         }
@@ -240,6 +291,7 @@ export function createNodeReplMcpRuntime(
       for (const controller of activeCalls) controller.abort();
       activeCalls.clear();
       queues.clear();
+      projectFileSites.dispose();
       void cuaBroker?.close();
       void cuaRuntime?.dispose();
     },

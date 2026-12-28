@@ -25,6 +25,7 @@ export type BrowserCommandMethod =
   | "evaluate"
   | "getDialog"
   | "handleDialog"
+  | "consoleMessages"
   | "waitFor"
   | "playwright"
   | "playwrightWaitForTimeout"
@@ -256,6 +257,7 @@ export type BrowserCommand =
   | { method: "elementInfo"; x: number; y: number; tabId?: string }
   | { method: "evaluate"; expression: string; tabId?: string }
   | { method: "getDialog"; tabId?: string }
+  | { method: "consoleMessages"; tabId?: string }
   | { method: "handleDialog"; accept: boolean; promptText?: string; tabId?: string }
   | {
       method: "waitFor";

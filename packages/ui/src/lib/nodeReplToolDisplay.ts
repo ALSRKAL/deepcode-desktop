@@ -1,6 +1,8 @@
 import type { TaskChatToolCall as ChatToolCall } from "@/lib/taskChatMessageTypes.js";
 
-export type NodeReplOperation = "run" | "reset" | "add-module-dir";
+import { BROWSER_TOOL_NAME, parseBrowserToolLocation } from "@zcode/shared/browser-tool";
+
+export type NodeReplOperation = "run" | "browser" | "reset" | "add-module-dir";
 
 export interface NodeReplDisplayImage {
   base64: string;
@@ -28,6 +30,8 @@ export interface NodeReplDisplayModel {
   userTitle?: string;
   code?: string;
   moduleDirectory?: string;
+  /** 浏览器步骤要打开的网站或项目文件。 */
+  browserLocation?: string;
   resultText?: string;
   error?: NodeReplDisplayError;
   images: NodeReplDisplayImage[];
@@ -100,6 +104,7 @@ function resolveOperation(toolCall: ChatToolCall): NodeReplOperation {
   ) {
     return "add-module-dir";
   }
+  if (toolName === BROWSER_TOOL_NAME) return "browser";
   return "run";
 }
 
@@ -157,6 +162,14 @@ function readInputString(
     }
   }
   return undefined;
+}
+
+/** 给用户看的短地址：网站的主机（含端口）或文件名，不带路径参数。 */
+export function formatBrowserLocation(url: string | undefined): string | undefined {
+  const location = url ? parseBrowserToolLocation(url) : null;
+  if (!location) return undefined;
+  if (location.kind === "file") return location.path.split(/[\\/]/u).pop() || undefined;
+  return new URL(location.url).host;
 }
 
 function extractText(value: unknown, depth = 0): string | undefined {
@@ -390,6 +403,7 @@ function parsePersistedResult(text: string | undefined): {
 
 export function buildNodeReplDisplayModel(toolCall: ChatToolCall): NodeReplDisplayModel {
   const inputs = readInputRecords(toolCall);
+  const operation = resolveOperation(toolCall);
   const outputCandidates = [toolCall.output, readRawOutput(toolCall.raw)].filter(
     (value) => value !== undefined,
   );
@@ -408,10 +422,13 @@ export function buildNodeReplDisplayModel(toolCall: ChatToolCall): NodeReplDispl
   );
 
   return {
-    operation: resolveOperation(toolCall),
+    operation,
     userTitle: readUserTitle(toolCall, inputs),
     code: removeLeadingBlankLines(readInputString(inputs, ["code"])),
     moduleDirectory: readInputString(inputs, ["dir", "path"])?.trim(),
+    ...(operation === "browser"
+      ? { browserLocation: formatBrowserLocation(readInputString(inputs, ["url"])) }
+      : {}),
     ...persisted,
     ...(hasBrowserTurnEndDisplay(toolCall.raw)
       ? { displaySource: "browser_turn_end" as const }

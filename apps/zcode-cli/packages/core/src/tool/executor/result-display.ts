@@ -321,7 +321,13 @@ function createNodeReplDisplay(
   toolName: string,
   output: unknown,
 ): ToolResultDisplayPayload | undefined {
-  if (toolName !== "js" && toolName !== "mcp__node_repl__js") return undefined;
+  if (
+    toolName !== "js" &&
+    toolName !== "mcp__node_repl__js" &&
+    toolName !== "mcp__node_repl__browser"
+  ) {
+    return undefined;
+  }
   if (!isRecord(output)) return undefined;
 
   const candidates = [

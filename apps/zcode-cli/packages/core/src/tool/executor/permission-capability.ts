@@ -1,6 +1,7 @@
 import type { ModelToolSideEffectScope } from "@zcode/contracts";
 import type { PermissionToolCapability } from "../../permission/service.js";
 import type { ToolEntry, ToolRuntimePermissionCapabilityContext } from "../types.js";
+import { getBrowserPageUrl } from "../../repl/browser-page-state.js";
 import type { ToolExecutorDeps } from "./types.js";
 
 export function resolveRuntimePermissionCapability(
@@ -45,5 +46,6 @@ export function resolveRuntimePermissionContext(
     runtimeScope: deps.runtimeScope,
     workingDirectory: deps.getWorkingDirectory(),
     workspaceRoot: deps.getWorkspaceRoot(),
+    browserPageUrl: getBrowserPageUrl(deps.sessionId),
   };
 }

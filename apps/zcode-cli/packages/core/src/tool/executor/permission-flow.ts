@@ -28,6 +28,7 @@ import {
 } from "./permission-capability.js";
 import { buildDefaultPermissionUpdates } from "./permission-suggestions.js";
 import { recheckPermissionHookModifiedInput } from "./permission-input-recheck.js";
+import { getBrowserPageUrl } from "../../repl/browser-page-state.js";
 import type { ToolExecutorDeps } from "./types.js";
 import { summarizeInput } from "./utils.js";
 import { validateInput } from "./validation.js";
@@ -57,6 +58,7 @@ export async function resolveToolPermission(
     // workflow 草稿免确认要按工作目录解析相对路径，见 PermissionService 的
     // isPreapprovedWorkflowDraftWrite。
     workingDirectory: deps.getWorkingDirectory(),
+    browserPageUrl: getBrowserPageUrl(deps.sessionId),
   };
   const runtimePermissionContext = resolveRuntimePermissionContext(deps);
   const rulePolicy = entry.resolvePermissionRulePolicy?.(executionInput, runtimePermissionContext);
@@ -147,7 +149,10 @@ export async function resolveToolPermission(
     };
   }
 
-  const approval = resolveToolApproval(deps, toolCall, entry, executionInput, traceContext);
+  const approval = {
+    ...resolveToolApproval(deps, toolCall, entry, executionInput, traceContext),
+    ...(rulePolicy?.optionsPolicy ? { optionsPolicy: rulePolicy.optionsPolicy } : {}),
+  };
   if (approval.gate === "proceed") {
     return { allowed: true, executionInput };
   }

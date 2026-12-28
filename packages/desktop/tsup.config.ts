@@ -199,6 +199,9 @@ export default defineConfig([
     },
     onSuccess: createDevReadyMarkerHook("preload"),
     ...desktopTsupBundleSecurityOptions,
+    // executeInMainWorld 把函数源码送进网页执行；keepNames 会在其中插入网页里不存在的 helper，
+    // 发布版内置浏览器的 alert/confirm 桥接因此在每个页面上都抛 ReferenceError。
+    keepNames: false,
     ...desktopTsupNodeProtocolOptions,
   },
   {

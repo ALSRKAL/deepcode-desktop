@@ -27,6 +27,8 @@ export declare function createInProcessNodeReplExecutor(): NodeReplExecutor;
 export declare function createNodeReplMcpRuntime(input?: {
     executeJs?: NodeReplExecutor;
     cuaRuntime?: ComputerUseRuntime;
+    /** 测试用；默认按环境判断是否提供 `browser`。 */
+    browserTool?: boolean;
 }): NodeReplMcpRuntime;
 export { installNodeReplProcessGuards, installNodeReplShutdownTriggers };
 export declare function main(): Promise<void>;

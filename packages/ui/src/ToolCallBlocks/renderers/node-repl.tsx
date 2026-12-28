@@ -1,14 +1,11 @@
 import { useCallback, useMemo } from "react";
-import { ChevronRightIcon, ExternalLinkIcon, SquareMousePointerIcon } from "lucide-react";
-import { Button } from "@/components/ui/button.js";
 import {
-  CodeBlock,
-  CodeBlockActions,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-  CodeBlockWrapButton,
-} from "@/components/ai-elements/code-block.js";
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  SquareMousePointerIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button.js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -20,6 +17,7 @@ import { buildNodeReplDisplayModel, type NodeReplDisplayModel } from "@/lib/node
 import { CuaAppSummaryIcon } from "@/ToolCallBlocks/renderers/cuaAppSummaryIcon.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
+import { FriendlyCodeBlock } from "@/ToolCallBlocks/renderers/nodeReplCodeBlock.js";
 import { NodeReplImageGrid } from "@/ToolCallBlocks/renderers/nodeReplImageGrid.js";
 import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/shared.js";
 
@@ -27,12 +25,8 @@ const NODE_REPL_TOOL_ICON = (
   <SquareMousePointerIcon className="size-4 shrink-0 text-foreground-subtle" />
 );
 
-// Radix 会在浏览器工具及执行详情打开时立即测量高度；代码块默认的 200px 离屏占位
-// 会让动画先展开过头再回落。两层内容都只在对应区域展开时挂载，使用真实布局不会损失长会话性能。
-const COLLAPSIBLE_CODE_LAYOUT_STYLE = {
-  containIntrinsicSize: "none",
-  contentVisibility: "visible",
-} as const;
+const BROWSER_TOOL_ICON = <GlobeIcon className="size-4 shrink-0 text-foreground-subtle" />;
+
 const COMPACT_RESULT_MAX_LENGTH = 160;
 
 function looksLikeJson(value: string): boolean {
@@ -102,6 +96,14 @@ function getSummary(
     };
   }
 
+  if (model.operation === "browser") {
+    // 图标、标题和网站已经说明了这一步；只有失败时才需要状态，由 ToolLayout 显示。
+    return {
+      title: model.userTitle ?? formatMessage("chat.toolCall.browser.title"),
+      detail: model.browserLocation,
+    };
+  }
+
   const fallbackTitle = formatMessage(
     isFailed
       ? "chat.toolCall.nodeRepl.failed"
@@ -123,46 +125,6 @@ function getSummary(
   };
 }
 
-function FriendlyCodeBlock({
-  cardSurface = false,
-  code,
-  copyLabel,
-  eagerLayout = false,
-  label,
-  language,
-  wrapLabel,
-}: {
-  cardSurface?: boolean;
-  code: string;
-  copyLabel: string;
-  eagerLayout?: boolean;
-  label: string;
-  language: string;
-  wrapLabel: string;
-}) {
-  return (
-    <CodeBlock
-      className={cardSurface ? "bg-card" : undefined}
-      code={code}
-      enableSyntaxHighlighting={language !== "log"}
-      language={language}
-      renderMermaid={false}
-      style={eagerLayout ? COLLAPSIBLE_CODE_LAYOUT_STYLE : undefined}
-      wrapLongLines
-    >
-      <CodeBlockHeader className="ps-3 pe-2 pt-2">
-        <CodeBlockTitle>
-          <span className="text-ui-base font-medium text-foreground-subtle">{label}</span>
-        </CodeBlockTitle>
-        <CodeBlockActions>
-          <CodeBlockWrapButton aria-label={wrapLabel} title={wrapLabel} />
-          <CodeBlockCopyButton aria-label={copyLabel} title={copyLabel} />
-        </CodeBlockActions>
-      </CodeBlockHeader>
-    </CodeBlock>
-  );
-}
-
 export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
   const { intl } = useZCodeIntl();
   const { toolCall } = context.toolCallNode;
@@ -176,6 +138,7 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
   // CUA 步骤据此一眼看出各步操作的是哪个 app。图标由平台服务按
   // locator 现取，取不到时保持 node_repl 自己的图标，不切换成另一个指针图形。
   const leadingIcon = useMemo(() => {
+    if (model.operation === "browser") return BROWSER_TOOL_ICON;
     if (!model.app) return NODE_REPL_TOOL_ICON;
     const iconRequest = cuaAppKeyToIconRequest(model.app.appKey);
     if (!iconRequest) return NODE_REPL_TOOL_ICON;
@@ -186,7 +149,7 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
         fallback={NODE_REPL_TOOL_ICON}
       />
     );
-  }, [model.app]);
+  }, [model.app, model.operation]);
   const resultLabel = formatMessage("chat.toolCall.nodeRepl.result");
   const noResultLabel = formatMessage("chat.toolCall.nodeRepl.noResult");
   const detailsLabel = formatMessage("chat.toolCall.nodeRepl.details");
@@ -204,12 +167,16 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
     : undefined;
   const visibleError =
     toolCall.status === "failed" ? (model.error?.summary ?? context.errorText) : undefined;
-  const hasTechnicalDetails = Boolean(model.code || model.error?.stack);
+  // 浏览器步骤的文本是给模型看的页面结构；用户看截图，文本收进「页面内容」。
+  const isBrowserStep = model.operation === "browser";
+  const pageContent = isBrowserStep && !visibleError ? model.resultText : undefined;
+  const resultText = isBrowserStep ? undefined : model.resultText;
+  const hasTechnicalDetails = Boolean(model.code || pageContent || model.error?.stack);
   const hasVisibleResult = Boolean(
-    visibleError || model.resultText || model.images.length > 0 || model.persistedResult,
+    visibleError || resultText || model.images.length > 0 || model.persistedResult,
   );
   const hasDetails =
-    model.operation === "run"
+    model.operation === "run" || isBrowserStep
       ? hasVisibleResult || hasTechnicalDetails
       : toolCall.status === "failed" && (hasVisibleResult || hasTechnicalDetails);
   const canToggle = context.canToggle ?? hasDetails;
@@ -241,31 +208,31 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
               {visibleError}
             </p>
           </section>
-        ) : model.resultText && isCompactResult(model.resultText) ? (
+        ) : resultText && isCompactResult(resultText) ? (
           // BUA 常返回 done、标题或 URL 等短结果，完整代码块的标题栏、边框和
           // 操作按钮会让内容重量远大于信息本身；短结果按普通次级正文展示。
           <p
             className="break-words rounded-xl border border-border bg-card px-3 py-2 text-ui-base text-foreground-subtle"
             data-testid="node-repl-result-surface"
           >
-            {model.resultText.trim()}
+            {resultText.trim()}
           </p>
-        ) : model.resultText ? (
+        ) : resultText ? (
           <div
             className="max-h-72 overflow-auto rounded-xl border border-border bg-card"
             data-testid="node-repl-result-surface"
           >
             <FriendlyCodeBlock
               cardSurface
-              code={model.resultText}
+              code={resultText}
               copyLabel={copyResultLabel}
               eagerLayout
               label={resultLabel}
-              language={looksLikeJson(model.resultText) ? "json" : "log"}
+              language={looksLikeJson(resultText) ? "json" : "log"}
               wrapLabel={wrapLinesLabel}
             />
           </div>
-        ) : !context.isRunning && model.images.length === 0 ? (
+        ) : !isBrowserStep && !context.isRunning && model.images.length === 0 ? (
           <p className="text-ui-base text-foreground-subtle">{noResultLabel}</p>
         ) : null}
 
@@ -307,11 +274,27 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
                 className="-ml-2 text-foreground-subtlest hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-foreground"
               >
                 <ChevronRightIcon className="size-3.5 transition-transform group-data-[state=open]/details:rotate-90" />
-                {detailsLabel}
+                {pageContent ? formatMessage("chat.toolCall.browser.pageContent") : detailsLabel}
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent>
               <div className="space-y-2 pt-2">
+                {pageContent ? (
+                  <div
+                    className="max-h-72 overflow-auto rounded-xl border border-border bg-card"
+                    data-testid="node-repl-detail-surface"
+                  >
+                    <FriendlyCodeBlock
+                      cardSurface
+                      code={pageContent}
+                      copyLabel={copyResultLabel}
+                      eagerLayout
+                      label={formatMessage("chat.toolCall.browser.pageContent")}
+                      language="log"
+                      wrapLabel={wrapLinesLabel}
+                    />
+                  </div>
+                ) : null}
                 {model.code ? (
                   <div
                     className="max-h-72 overflow-auto rounded-xl border border-border bg-card"
@@ -360,10 +343,13 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
       formatMessage,
       fullResultLabel,
       hasTechnicalDetails,
+      isBrowserStep,
       model,
       noResultLabel,
+      pageContent,
       resultImageLabel,
       resultLabel,
+      resultText,
       technicalDetailsLabel,
       visibleError,
       wrapLinesLabel,
@@ -387,7 +373,9 @@ export function NodeReplToolCallBlock(context: ToolCallBlockRenderContext) {
         primaryText={summaryText}
         statusLabel={formatMessage("chat.toolCall.nodeRepl.failed")}
         statusTooltip={visibleError}
-        showFailureStatus={toolCall.status === "failed" && Boolean(model.userTitle)}
+        showFailureStatus={
+          toolCall.status === "failed" && (isBrowserStep || Boolean(model.userTitle))
+        }
         isRunning={context.isRunning}
         title={summary.title}
         renderContent={hasDetails ? renderContent : undefined}

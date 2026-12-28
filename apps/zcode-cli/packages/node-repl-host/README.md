@@ -1,6 +1,6 @@
 # @zcode/node-repl-host
 
-`node_repl` 的共享宿主：JS 执行面（只有 `js` 一个工具）与两个领域
+`node_repl` 的共享宿主：`browser` 工具（一步一个动作，直接操作内置浏览器）、JS 执行面 `js`与两个领域
 bridge（Browser Use、Computer Use）都在这里。
 
 ## 为什么它是独立包

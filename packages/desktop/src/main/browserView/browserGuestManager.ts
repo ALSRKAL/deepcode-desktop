@@ -25,6 +25,7 @@ import {
   type BrowserViewportSize,
 } from "@zcode/shared";
 import { executeBrowserCommandOnView, type ControlledView } from "./browserCommandExecutor.js";
+import { BrowserConsoleLog } from "./browserConsoleLog.js";
 import { executeIabPlaywrightLocator } from "./browserPlaywrightLocatorExecutor.js";
 import { recordBrowserVideo, type BrowserWebmRecorderFactory } from "./browserVideoRecorder.js";
 import { normalizePlaywrightTimeout } from "./browserPlaywrightTimeout.js";
@@ -177,6 +178,8 @@ interface ManagedTab {
   viewportMutation?: Promise<void>;
   downloadCleanup?: () => void;
   activityCleanup?: () => void;
+  /** 当前页面的控制台错误与警告，供 consoleMessages 读取。 */
+  consoleLog?: BrowserConsoleLog;
   /**
    * 注销 debugger 的 "message" 监听。guest 换代后旧监听不该继续挂着：它每次事件都要查表
    * 再靠 current.guest !== guest 兜底丢弃，属于纯泄漏。注意这只是 JS 层清理，native 侧的
@@ -1327,6 +1330,17 @@ export class BrowserGuestManager {
       );
     }
 
+    if (command.method === "consoleMessages") {
+      return this.withMeta(
+        {
+          ok: true,
+          consoleMessages: tab.consoleLog?.list() ?? [],
+          elapsedMs: Date.now() - startedAt,
+        },
+        context,
+        tab,
+      );
+    }
     if (command.method === "getDialog") {
       return this.withMeta(
         {
@@ -4007,7 +4021,10 @@ export class BrowserGuestManager {
     guest.on("audio-state-changed", onAudioChanged);
     guest.on("media-started-playing", onMediaStarted);
     guest.on("media-paused", onMediaPaused);
+    const consoleLog = (tab.consoleLog ??= new BrowserConsoleLog());
+    const detachConsoleLog = consoleLog.attach(guest as Parameters<BrowserConsoleLog["attach"]>[0]);
     tab.activityCleanup = () => {
+      detachConsoleLog();
       guest.removeListener?.("did-start-loading", onLoadingStarted);
       guest.removeListener?.("did-stop-loading", onLoadingStopped);
       guest.removeListener?.("audio-state-changed", onAudioChanged);

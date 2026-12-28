@@ -1,3 +1,4 @@
+import { BROWSER_TOOL_NAME } from "@zcode/shared/browser-tool";
 import type { ContextBuilderConfig, ContextSection } from "./types.js";
 import { estimateTokens } from "./utils.js";
 
@@ -41,6 +42,19 @@ const CONTEXT_MANAGEMENT_PROMPTS = {
   ].join("\n"),
 } as const;
 
+/**
+ * 何时该打开浏览器。工具说明只解释怎么用；不写清时机，模型要么改完界面从不看一眼，
+ * 要么为纯后端改动也去开页面。
+ */
+const BROWSER_GUIDANCE = [
+  `- You have the app's own browser: \`${BROWSER_TOOL_NAME}\`. It opens next to the chat, inside this project, and the user watches it.`,
+  "  - Use it without being asked when seeing the page is what settles the question: after you change something visible in a web page or app, when the user says something looks wrong or does not work on a page, or when they ask to run, open, show or try the project.",
+  "  - Do not use it for questions, reading code, backend, scripts, config, docs or test-only work, or when the project has no page. A change nobody can see on a page does not need it. To read public documentation use the web tools instead.",
+  "  - To check your work: use the dev server that is already running, or start the project's own one with Bash in the background and read its output for the address. Open the page that changed, not only the home page. Look at the page errors and the content, try the thing you changed, fix what is broken and look again. A plain HTML file opens by its path and needs no server.",
+  "  - Take a screenshot when the look matters, and check the phone size when you changed layout. If the project cannot run here, say so and do not claim you checked it.",
+  "  - In your final message, say what you saw working on the page in a short sentence. Leave the page open for the user.",
+] as const;
+
 export function buildSessionGuidanceSection(toolNames: readonly string[], hasSkills = false): ContextSection | null {
   const tools = new Set(toolNames);
   const lines = ["# Session-specific guidance"];
@@ -64,6 +78,10 @@ export function buildSessionGuidanceSection(toolNames: readonly string[], hasSki
   // if (tools.has("AskUserQuestion")) {
   //   lines.push("- Use AskUserQuestion when you need a bounded clarification before proceeding.");
   // }
+
+  if (tools.has(BROWSER_TOOL_NAME)) {
+    lines.push(...BROWSER_GUIDANCE);
+  }
 
   if (lines.length <= 1) {
     return null;

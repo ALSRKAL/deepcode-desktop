@@ -342,6 +342,12 @@ export class RawTab {
     return this.run({ method: "getDialog" });
   }
 
+  /** 当前页面加载以来的控制台错误与警告，旧的在前。 */
+  async consoleMessages(): Promise<NonNullable<BrowserCommandResult["consoleMessages"]>> {
+    const command: BrowserCommand = { method: "consoleMessages" };
+    return expectOk(command, await this.run(command)).consoleMessages ?? [];
+  }
+
   handleDialog(accept: boolean, promptText?: string): Promise<BrowserCommandResult> {
     return this.run({ method: "handleDialog", accept, promptText });
   }

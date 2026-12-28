@@ -60,6 +60,7 @@ export async function executeManagedSessionCommand(
       return { ok: true };
     case "listUserTabs":
       return { ok: true, userTabs: [] };
+    case "consoleMessages":
     case "browserVisibilityGet":
     case "browserVisibilitySet":
     case "capabilities":

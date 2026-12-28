@@ -39,6 +39,11 @@ import { ExecuteToolCallBlock } from "@/ToolCallBlocks/renderers/execute.js";
 import { FallbackToolCallBlock } from "@/ToolCallBlocks/renderers/fallback.js";
 import { SearchToolCallBlock } from "@/ToolCallBlocks/renderers/search.js";
 import { SkillToolCallBlock } from "@/ToolCallBlocks/renderers/skill.js";
+import {
+  describeBrowserPermission,
+  readBrowserPermissionSite,
+  type BrowserPermissionPresentation,
+} from "@/lib/browserPermission.js";
 import { resolveToolCallIdentity } from "@/lib/toolIdentity.js";
 import { InteractionRequestOriginBadge } from "@/InteractionRequestOriginBadge.js";
 import { WorkflowPermissionBlock } from "@/WorkflowPermissionBlock.js";
@@ -47,9 +52,11 @@ import { isSaveWorkflowToolCall } from "@/lib/workflowToolNames.js";
 import { useZCodeStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { useZCodeIntl } from "./i18n/IntlProvider.js";
-import { Info, LoaderIcon, WrenchIcon } from "lucide-react";
+import { GlobeIcon, Info, LoaderIcon, WrenchIcon } from "lucide-react";
 
 const MCP_PERMISSION_TOOL_ICON = <WrenchIcon className="size-4 shrink-0 text-foreground-subtle" />;
+
+const BROWSER_PERMISSION_ICON = <GlobeIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
 type PermissionBlockKind =
   | "edit"
@@ -426,6 +433,42 @@ function McpPermissionBlock(context: ToolCallBlockRenderContext) {
   );
 }
 
+function BrowserPermissionBlock({
+  presentation,
+  toolId,
+}: {
+  presentation: BrowserPermissionPresentation;
+  toolId: string;
+}) {
+  const { intl } = useZCodeIntl();
+  const label =
+    presentation.kind === "script"
+      ? intl.formatMessage({ id: "chat.permission.browser.script" })
+      : presentation.site
+        ? intl.formatMessage(
+            { id: "chat.permission.browser.useOn" },
+            // 网址在阿拉伯语句子里要整体隔离，否则端口和点会被重新排序。
+            { site: `\u2068${presentation.site}\u2069` },
+          )
+        : intl.formatMessage({ id: "chat.permission.browser.use" });
+  return (
+    <ToolLayout
+      toolId={toolId}
+      icon={presentation.kind === "browser" ? BROWSER_PERMISSION_ICON : MCP_PERMISSION_TOOL_ICON}
+      showIcon
+      canToggle={false}
+      kindLabel={label}
+      primaryText={
+        presentation.title ? (
+          <span className="min-w-0 truncate text-foreground-subtle">{presentation.title}</span>
+        ) : null
+      }
+      isRunning={false}
+      content={null}
+    />
+  );
+}
+
 export function PermissionDialog({
   request,
   onRespond,
@@ -491,6 +534,15 @@ export function PermissionDialog({
     [blockKind, codePreviewSettings, intl, rawFileSummaries, theme, toolCall, workspacePath],
   );
   const displayReason = useMemo(() => getPermissionDisplayReason(request), [request]);
+  const browserPermission = useMemo(
+    () =>
+      describeBrowserPermission({
+        toolName: getMcpPermissionToolName(toolCall),
+        arguments: toolCall.input,
+        options: request.options,
+      }),
+    [request.options, toolCall],
+  );
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [feedback, setFeedback] = useState("");
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -703,6 +755,7 @@ export function PermissionDialog({
             {!shouldUseSwitchModePlaceholder &&
             !shouldUseWorkflowBlock &&
             !shouldUseSaveWorkflowBlock &&
+            !browserPermission &&
             displayReason ? (
               <p className="text-ui-base leading-5 text-foreground">{displayReason}</p>
             ) : null}
@@ -722,6 +775,8 @@ export function PermissionDialog({
             ) : shouldUseSaveWorkflowBlock ? (
               // 同上：保存 gate 的问句（保存 / 覆盖两句）由块自己给出，不复用协议 reason。
               <SaveWorkflowPermissionBlock request={request} />
+            ) : browserPermission ? (
+              <BrowserPermissionBlock presentation={browserPermission} toolId={toolCall.toolId} />
             ) : (
               <PermissionBlock {...blockContext} />
             )}
@@ -760,13 +815,19 @@ export function PermissionDialog({
                 // 之前这里一律按 kind 本地化，像 switch_mode 这类不同语义但同属 allow_always 的选项，
                 // 会被错误压成两条一模一样的“始终允许”。
                 const preferOptionName = shouldPreferPermissionOptionName(option);
-                const label =
-                  (labelMessageId === "chat.permission.allowCommand"
-                    ? fallbackLabel
-                    : knownNameLabel) ??
-                  (preferOptionName ? option.name : (fallbackLabel ?? option.name));
-                const description =
-                  (preferOptionName && !knownNameLabel) || !descriptionMessageId
+                const browserSite = readBrowserPermissionSite(option);
+                const label = browserSite
+                  ? intl.formatMessage(
+                      { id: "chat.permission.browser.allowOnSite" },
+                      { site: `\u2068${browserSite}\u2069` },
+                    )
+                  : ((labelMessageId === "chat.permission.allowCommand"
+                      ? fallbackLabel
+                      : knownNameLabel) ??
+                    (preferOptionName ? option.name : (fallbackLabel ?? option.name)));
+                const description = browserSite
+                  ? intl.formatMessage({ id: "chat.permission.browser.allowOnSite.description" })
+                  : (preferOptionName && !knownNameLabel) || !descriptionMessageId
                     ? null
                     : intl.formatMessage({ id: descriptionMessageId });
                 const ruleScopes =

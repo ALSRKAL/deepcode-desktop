@@ -488,6 +488,8 @@ export const browserCommandSchema = z.discriminatedUnion("method", [
     .strict(),
   // getDialog：读取当前 JS 弹窗（alert/confirm/prompt/beforeunload）信息，无则返回 dialog=null。
   z.object({ method: z.literal("getDialog"), tabId: z.string().optional() }).strict(),
+  // consoleMessages：当前页面加载以来的控制台错误与警告。
+  z.object({ method: z.literal("consoleMessages"), tabId: z.string().optional() }).strict(),
   // handleDialog：接受/取消当前 JS 弹窗；prompt 可带 promptText。
   z
     .object({

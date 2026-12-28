@@ -14,6 +14,7 @@ import {
   resolveRuntimePermissionContext,
 } from "./permission-capability.js";
 import { buildDefaultPermissionUpdates } from "./permission-suggestions.js";
+import { getBrowserPageUrl } from "../../repl/browser-page-state.js";
 import type { ToolExecutorDeps } from "./types.js";
 
 interface PermissionHookInputRecheckResult {
@@ -42,6 +43,7 @@ export async function recheckPermissionHookModifiedInput(input: {
     toolName: input.toolCall.name,
     // 与首次判定同源：hook 改过 input 之后，草稿免确认仍要按同一个工作目录复核。
     workingDirectory: input.deps.getWorkingDirectory(),
+    browserPageUrl: getBrowserPageUrl(input.deps.sessionId),
   };
   const rulePolicy = input.entry.resolvePermissionRulePolicy?.(
     input.modifiedInput,
@@ -97,6 +99,7 @@ export async function recheckPermissionHookModifiedInput(input: {
       sessionId: input.deps.sessionId,
       sideEffectScope: decision.sideEffectScope,
       suggestedPermissionUpdates,
+      ...(rulePolicy?.optionsPolicy ? { optionsPolicy: rulePolicy.optionsPolicy } : {}),
       toolCallId: input.toolCall.id as PermissionBrokerRequest["toolCallId"],
       toolName: input.toolCall.name,
       traceId: input.traceContext.traceId,

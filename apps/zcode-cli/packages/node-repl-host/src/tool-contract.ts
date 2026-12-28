@@ -19,12 +19,15 @@ export const NODE_REPL_DEFAULT_TIMEOUT_MS = 60_000;
 // 升到 0.6.1：browser bridge 不再按 runtime_scope 拒绝 subagent，subagent 也能使用 Browser Use
 // （改由 BrowserControlPort 的 requireSession 按「子会话是否经父 runtime 登记」判定，见
 // .agents/specs/browser-subagent-shared-tabs.md）；已装用户必须换到新缓存目录才能拿到新 server.js。
-export const NODE_REPL_SERVER_VERSION = "0.6.1";
+// 升到 0.7.0：新增 `browser` 工具（一次一个浏览器动作，不需要 skill 与 bootstrap），见
+// docs/specs/agent-browser.md。
+export const NODE_REPL_SERVER_VERSION = "0.7.0";
 
 // node_repl 的底层能力是通用 JS，旧文案却没有声明模型路由边界，导致非浏览器任务
 // 也会误选这个高权限工具。Browser Use 与 Computer Use 是合法入口，因此 server 与 tool 文案都要显式限域。
 export const NODE_REPL_SERVER_INSTRUCTIONS =
-  "Browser Use and Computer Use only. Use `js` to run JavaScript in a fresh Node-backed kernel only when " +
+  "Browser Use and Computer Use only. Use `browser`, when it is offered, to open and check pages in the in-app browser. " +
+  "Use `js` to run JavaScript in a fresh Node-backed kernel only when " +
   "the corresponding official skill instructs you to control a browser or computer. Do not use this server for unrelated tasks, " +
   "including general-purpose JavaScript, filesystem, shell, package inspection, or data processing. " +
   `Calls default to a ${NODE_REPL_DEFAULT_TIMEOUT_MS} ms timeout. ` +
@@ -56,3 +59,11 @@ export const JS_TOOL_DESCRIPTION =
   "Import only `node:*` builtins and absolute `file://` URLs built from the official skill root, " +
   'for example `await import(pathToFileURL(join(root, "scripts", "client.mjs")).href)`; ' +
   "bare package specifiers do not resolve. Bootstrap the requested official capability in every call.";
+
+export const BROWSER_TOOL_DESCRIPTION =
+  "Open and use web pages in the app's own browser, next to the chat, where the user watches. One call is one action. " +
+  "Use it to check your own work after changing something visible in a web project, to reproduce a problem the user sees on a page, " +
+  "or when the user asks to open, try or look at a page. Do not use it to read public documentation or for work that has no page. " +
+  "Every result gives the address, errors the page printed, layout problems and the page content as text, so a screenshot is only needed " +
+  "when the look itself matters. For a local site, the dev server must be running first. " +
+  "Never type passwords, card numbers or other secrets, and never buy, send, publish or delete on a real site unless the user asked for exactly that.";

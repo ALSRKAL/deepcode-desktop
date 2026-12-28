@@ -59,8 +59,9 @@ jobs:
       - name: DeepCode tests (account, deep link, HUD, sync, locale parity)
         run: |
           pnpm --dir packages/deepcode exec vitest run
-          pnpm --dir packages/ui exec vitest run src/store/subscriptionStore.test.ts src/i18n/locale-parity.test.ts src/subscription/DeepCodeAccount.test.ts src/onboarding/welcomeFlowState.test.ts
-          pnpm --dir packages/desktop exec vitest run src/main/desktopOAuthDeepLink.test.ts src/main/desktopDeepLinkUrl.test.ts src/main/macUnsignedUpdate.test.ts src/main/deepcodeAccount.test.ts src/main/desktopApplicationMenu.test.ts
+          pnpm --dir packages/ui exec vitest run src/store/subscriptionStore.test.ts src/i18n/locale-parity.test.ts src/subscription/DeepCodeAccount.test.ts src/onboarding/welcomeFlowState.test.ts src/lib/browserPermission.test.ts
+          pnpm --dir packages/desktop exec vitest run src/main/desktopOAuthDeepLink.test.ts src/main/desktopDeepLinkUrl.test.ts src/main/macUnsignedUpdate.test.ts src/main/deepcodeAccount.test.ts src/main/desktopApplicationMenu.test.ts src/main/desktopWindowButtonPosition.test.ts src/main/desktopMacTextDirectionBootstrap.test.ts src/main/browserView/browserConsoleLog.test.ts src/main/embeddedBrowserJavaScriptDialog.test.ts scripts/mac-language-folders.test.mjs scripts/preload-bundle.test.mjs
+          pnpm --dir packages/shared exec vitest run src/browser-use
           pnpm exec vitest run packages/services/src/model-provider/deepcodeAccountConnections.test.ts
       - name: Upstream sync safety (codemods idempotent, identity kept)
         run: node --test --test-isolation=none scripts/upstream/sync.test.mjs
@@ -68,6 +69,11 @@ jobs:
         run: |
           pnpm -r --filter './apps/zcode-cli/packages/*' build
           pnpm --dir apps/zcode-cli/packages/adapters test
+      - name: Agent browser tests (approval, project files)
+        run: |
+          cd apps/zcode-cli/packages
+          (cd core && node --import tsx --test --test-isolation=none test/browser-tool-permission.test.ts test/browser-tool-guidance.test.ts)
+          (cd node-repl-host && node --import tsx --test --test-isolation=none test/browser-tool.test.ts)
 
   remote-assets:
     name: Bundled Linux remote runtime

@@ -94,6 +94,7 @@ export const browserCommandMethodSchema = z.enum([
   "evaluate",
   "getDialog",
   "handleDialog",
+  "consoleMessages",
   "waitFor",
   "playwright",
   "playwrightWaitForTimeout",

@@ -39,18 +39,25 @@ function parseEmbeddedBrowserDialogRequest(value: unknown): EmbeddedBrowserDialo
   return { type: candidate.type, message: candidate.message };
 }
 
-function resolveEmbeddedBrowserDialogSource(frameUrl: string, guestUrl?: string): string {
+function resolveEmbeddedBrowserDialogSource(
+  locale: Locale,
+  frameUrl: string,
+  guestUrl?: string,
+): string {
+  // 阿拉伯语句子里的主机名用 LTR 隔离符包住，避免端口和点号被重排成另一个地址。
+  const says = (host: string) =>
+    locale === "ar" ? `رسالة من \u2066${host}\u2069` : `${host} says`;
   for (const candidate of [frameUrl, guestUrl]) {
     if (!candidate) continue;
     try {
       const parsed = new URL(candidate);
       if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.host) {
-        return `${parsed.host} says`;
+        return says(parsed.host);
       }
       if (parsed.protocol === "blob:" && parsed.origin) {
         const origin = new URL(parsed.origin);
         if ((origin.protocol === "http:" || origin.protocol === "https:") && origin.host) {
-          return `${origin.host} says`;
+          return says(origin.host);
         }
       }
     } catch {
@@ -58,15 +65,16 @@ function resolveEmbeddedBrowserDialogSource(frameUrl: string, guestUrl?: string)
     }
   }
   // 非法或无 host URL 统一使用不可伪造的中性来源标签。
-  return "This page says";
+  return locale === "ar" ? "رسالة من هذه الصفحة" : "This page says";
 }
 
 function resolveEmbeddedBrowserDialogButtons(
   locale: Locale,
   type: EmbeddedBrowserDialogRequest["type"],
 ): string[] {
-  if (type === "alert") return [locale === "zh-CN" ? "确定" : "OK"];
-  return locale === "zh-CN" ? ["取消", "确定"] : ["Cancel", "OK"];
+  const [cancel, accept] =
+    locale === "zh-CN" ? ["取消", "确定"] : locale === "ar" ? ["إلغاء", "موافق"] : ["Cancel", "OK"];
+  return type === "alert" ? [accept] : [cancel, accept];
 }
 
 /**
@@ -140,7 +148,11 @@ export class EmbeddedBrowserJavaScriptDialogController {
         cancelId: 0,
         // 同源 iframe 的可信 frame URL 可能是 about:blank；该 URL 没有
         // 可展示 host，必须继续使用 Chromium 维护的 guest 主文档 URL。
-        message: resolveEmbeddedBrowserDialogSource(frameUrl, registration.guest.getURL()),
+        message: resolveEmbeddedBrowserDialogSource(
+          this.options.getLocale(),
+          frameUrl,
+          registration.guest.getURL(),
+        ),
         detail: request.message,
         noLink: true,
         normalizeAccessKeys: true,

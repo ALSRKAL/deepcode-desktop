@@ -27,6 +27,7 @@ import type {
   PermissionCapabilityGroup,
   PermissionRuleBehavior,
   PermissionRuleValue,
+  PermissionOptionsPolicy,
   PermissionUpdate,
   ProviderNativeToolSpec,
   RiskLevel,
@@ -374,6 +375,8 @@ export interface ToolPermissionRulePolicy {
     rules: readonly PermissionRuleValue[],
   ) => boolean;
   suggestedPermissionUpdates: PermissionUpdate[];
+  /** 本次调用没有可保存的范围时，去掉「总是允许」；优先于工具级声明。 */
+  optionsPolicy?: PermissionOptionsPolicy;
 }
 
 export interface ToolPersistedModelContentInput {
@@ -395,6 +398,8 @@ export interface ToolRuntimePermissionCapability {
 }
 
 export interface ToolRuntimePermissionCapabilityContext {
+  /** 会话浏览器当前的地址；未知时为 undefined。 */
+  browserPageUrl?: string;
   runtimeScope?: ToolRuntimeScope;
   workingDirectory?: string;
   workspaceRoot?: string;
