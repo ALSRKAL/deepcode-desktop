@@ -44,6 +44,7 @@ import {
   isCoarseTouchDevice,
   shouldRestoreChatInputFocusAfterPickerClose,
 } from "@/lib/pickerFocus.js";
+import { EffortSlider } from "@/chat-input-toolbar/EffortSlider.js";
 import { RollingToolbarLabel } from "@/chat-input-toolbar/RollingToolbarLabel.js";
 import { thoughtLevelLabelId } from "@/chat-input-toolbar/thoughtLevelOptions.js";
 import { ModelInputCapabilityBadge } from "@/components/ModelInputCapabilityBadge.js";
@@ -745,7 +746,7 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
               <DropdownMenuSeparator />
               {showReasoningControl ? (
                 <div
-                  className="px-2 pb-1 pt-1.5"
+                  className="px-2 pb-2 pt-1.5"
                   data-model-effort="true"
                   data-model-effort-levels={reasoningLevels.join(",")}
                   data-model-effort-value={currentReasoningValue}
@@ -761,38 +762,16 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
                       </kbd>
                     ) : null}
                   </div>
-                  <div className="relative mt-1.5 h-5">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-1 top-0 h-1.5 bg-[radial-gradient(circle,rgba(255,255,255,0.7)_1px,transparent_1px)] bg-[length:14px_6px] opacity-70"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-[linear-gradient(90deg,#34d399_0%,#22d3ee_48%,#3b82f6_100%)] shadow-[0_0_10px_rgba(34,211,238,0.28)]"
-                    />
-                    <input
-                      type="range"
-                      min={0}
-                      max={Math.max(0, reasoningLevels.length - 1)}
-                      step={1}
-                      value={currentReasoningIndex}
-                      disabled={reasoningLevels.length < 2}
-                      dir="ltr"
-                      aria-label={effortLabel}
-                      aria-valuetext={currentReasoningLabel}
-                      data-testid="chat-model-effort-slider"
-                      onChange={(event) => {
-                        const next = reasoningLevelValue(
-                          reasoningLevels,
-                          Number(event.currentTarget.value),
-                        );
-                        if (next) onReasoningValueChange?.(next);
-                      }}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => event.stopPropagation()}
-                      className="relative z-10 h-5 w-full cursor-pointer appearance-none bg-transparent disabled:cursor-default [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
-                    />
-                  </div>
+                  <EffortSlider
+                    index={currentReasoningIndex}
+                    count={reasoningLevels.length}
+                    label={effortLabel}
+                    valueText={currentReasoningLabel}
+                    onIndexChange={(index) => {
+                      const next = reasoningLevelValue(reasoningLevels, index);
+                      if (next) onReasoningValueChange?.(next);
+                    }}
+                  />
                 </div>
               ) : null}
               {renderedFooterActions.length > 0 ? (
