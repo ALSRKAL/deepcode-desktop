@@ -7,6 +7,7 @@ import {
 } from "./registry.js";
 import {
   ProviderConfigResolver,
+  resolveUnlistedAccountModel,
   type ProviderConfigResolution,
   type Provider,
   type ProviderModel,
@@ -42,6 +43,8 @@ export interface ProviderRegistryServiceDependencies {
   readonly configSource: ProviderSource<ProviderConfigSnapshot>;
   readonly accountSource: ProviderSource<AccountProviderConfigSnapshot>;
   readonly resolver?: ProviderConfigResolver;
+  /** Agent 进程：接受清单外的 DeepCode 账号模型，由网关裁决（docs/specs/account-models.md）。 */
+  readonly acceptUnlistedAccountModels?: boolean;
 }
 
 interface RefreshWaiter {
@@ -54,7 +57,9 @@ export class ProviderRegistryService {
   readonly #configSource: ProviderSource<ProviderConfigSnapshot>;
   readonly #accountSource: ProviderSource<AccountProviderConfigSnapshot>;
   readonly #resolver: ProviderConfigResolver;
-  readonly #registry = new ProviderRegistry();
+  readonly #registry: ProviderRegistry;
+  #modelRules: Pick<ProviderConfigSnapshot, "zcodeBuiltinModelRules" | "personalModels"> | null =
+    null;
   readonly #changeListeners = new Set<(event: ProviderRegistryServiceChangedEvent) => void>();
   readonly #errorListeners = new Set<(event: ProviderRegistryServiceRefreshErrorEvent) => void>();
   readonly #sourceDisposers: Array<() => void> = [];
@@ -71,6 +76,15 @@ export class ProviderRegistryService {
     this.#configSource = dependencies.configSource;
     this.#accountSource = dependencies.accountSource;
     this.#resolver = dependencies.resolver ?? new ProviderConfigResolver();
+    this.#registry = new ProviderRegistry(
+      [],
+      dependencies.acceptUnlistedAccountModels
+        ? (provider, modelId) =>
+            this.#modelRules
+              ? resolveUnlistedAccountModel(provider, modelId, this.#modelRules)
+              : undefined
+        : undefined,
+    );
   }
 
   async start(): Promise<void> {
@@ -229,6 +243,7 @@ export class ProviderRegistryService {
           accountStates: account.states,
           personalProviderOrder: config.personalProviderOrder,
         });
+        this.#modelRules = config;
         this.#registry.replace(resolution.registryProviders, [...reasons].join(","));
         const snapshot = Object.freeze({
           sourceRevisions: Object.freeze({

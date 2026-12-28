@@ -355,6 +355,36 @@ export class ProviderConfigResolver {
   }
 }
 
+/** 网关下发的模型名长度上限，与宿主清单解析一致。 */
+const MAX_ACCOUNT_MODEL_ID_LENGTH = 128;
+
+/**
+ * DeepCode 账号的模型由网关决定，管理员随时可以新增。Agent 进程只有随包清单，
+ * 曾把新增模型判为不存在：菜单里能选，发送却失败。这里按通用模型规则补全配置，
+ * 计划是否包含该模型仍由网关校验（docs/specs/account-models.md）。
+ */
+export function resolveUnlistedAccountModel(
+  provider: Provider,
+  modelId: ModelId,
+  input: Pick<ProviderConfigResolverInput, "zcodeBuiltinModelRules" | "personalModels">,
+): ProviderModel | undefined {
+  if (provider.config.access.type !== "deepcode-account") return undefined;
+  if (modelId.length === 0 || modelId.length > MAX_ACCOUNT_MODEL_ID_LENGTH) return undefined;
+  const config = ModelConfigRules.composeEffective(
+    input.zcodeBuiltinModelRules,
+    input.personalModels,
+  ).resolve({
+    providerId: provider.providerId,
+    templateId: provider.templateId ?? undefined,
+    modelId,
+    apiType: provider.config.api.type,
+    baseUrl: provider.config.api.baseUrl,
+  });
+  const result = createRegistryModelConfig(config);
+  if (!result.ok || !result.config.enabled) return undefined;
+  return Object.freeze({ modelId, config: result.config });
+}
+
 function uniqueInOrder(modelIds: readonly ModelId[]): readonly ModelId[] {
   const seen = new Set<ModelId>();
   return modelIds.filter((modelId) => {

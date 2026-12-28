@@ -44,13 +44,25 @@ export interface ProviderRegistryChangedEvent {
   readonly reason: string;
 }
 
+/** 清单之外的模型解析；返回 undefined 表示仍按“不存在”处理。 */
+export type UnlistedModelResolver = (
+  provider: Provider,
+  modelId: ModelId,
+) => ProviderModel | undefined;
+
 export class ProviderRegistry {
   #view: ProviderRegistryView;
   #providerById = new Map<ProviderId, Provider>();
   #modelByProviderId = new Map<ProviderId, Map<ModelId, ProviderModel>>();
   readonly #listeners = new Set<(event: ProviderRegistryChangedEvent) => void>();
 
-  constructor(providers: readonly Provider[] = []) {
+  readonly #resolveUnlistedModel: UnlistedModelResolver | undefined;
+
+  constructor(
+    providers: readonly Provider[] = [],
+    resolveUnlistedModel?: UnlistedModelResolver,
+  ) {
+    this.#resolveUnlistedModel = resolveUnlistedModel;
     this.#view = freezeView(0, providers);
     this.#rebuildIndexes();
   }
@@ -68,7 +80,13 @@ export class ProviderRegistry {
   }
 
   getModel(providerId: ProviderId, modelId: ModelId): ProviderModel | undefined {
-    return this.#modelByProviderId.get(providerId)?.get(modelId);
+    const models = this.#modelByProviderId.get(providerId);
+    const listed = models?.get(modelId);
+    if (listed || !models || !this.#resolveUnlistedModel) return listed;
+    const unlisted = this.#resolveUnlistedModel(this.#providerById.get(providerId)!, modelId);
+    // 索引随每次 replace 重建，因此缓存不会跨配置版本存活；公开的 View 不变。
+    if (unlisted) models.set(modelId, unlisted);
+    return unlisted;
   }
 
   validateSelection(selection: ModelSelection): ModelSelectionValidation {

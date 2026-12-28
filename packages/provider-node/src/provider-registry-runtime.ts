@@ -19,6 +19,7 @@ export class NodeProviderRegistryRuntime {
     this.registryService = new ProviderRegistryService({
       configSource: this.configService,
       accountSource: new EmptyAccountProviderConfigSource(this.configService),
+      acceptUnlistedAccountModels: true,
     });
   }
 
