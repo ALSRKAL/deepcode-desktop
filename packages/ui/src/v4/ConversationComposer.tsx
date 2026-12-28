@@ -1135,9 +1135,13 @@ function ConversationComposerImpl({
   // guide 是 CLI 已授权的 busy 输入路由，是否最终 steer 或回退 queue 由命令层裁决。
   const routingAllowsSend = draftMode || (snapshot !== null && mode !== "reject");
   const attachmentsReady = !attachmentsApi.hasUnreadyAttachments;
+  // 正文已清空、只等 ACK 时仍可写下一条并按发送；submit 会记下它并在 ACK 后发出。
+  const [editorAwaitingAck, setEditorAwaitingAck] = useState(false);
+  const editorAwaitingAckRef = useRef(false);
+  const submissionBlocked = pending && !editorAwaitingAck;
   const canSend =
     !disabled &&
-    !pending &&
+    !submissionBlocked &&
     hasDraftToSubmit &&
     routingAllowsSend &&
     attachmentsReady &&
@@ -1149,6 +1153,9 @@ function ConversationComposerImpl({
     if (!canSend) setSendTooltipOpen(false);
   }, [canSend]);
 
+  const resubmitAfterAckRef = useRef<{
+    requestedDelivery: "startNow" | "queue" | "guide" | undefined;
+  } | null>(null);
   const submit = useCallback(
     async (
       heldQueueDisposition?: "clearQueueAndSend" | "keepQueueAndSend",
@@ -1178,6 +1185,12 @@ function ConversationComposerImpl({
       let cleanupRevision = contentRevisionRef.current;
       const submission = createSubmissionFromComposer?.() ?? null;
       const submittedAttachmentIds = attachmentsApi.attachments.map((item) => item.id);
+      // 上一条还在等 ACK 时输入框已经清空；此时再按 Enter 是下一条消息，记下来等 ACK 后发送，
+      // 不能静默丢弃（用户连续排两条消息时第二条会留在输入框里）。
+      if (pendingRef.current && trimmed && editorAwaitingAckRef.current) {
+        resubmitAfterAckRef.current = { requestedDelivery };
+        return;
+      }
       if (
         (!trimmed &&
           !hasPendingAttachments &&
@@ -1240,6 +1253,14 @@ function ConversationComposerImpl({
             inputApiRef.current?.setText(submittedDraft.text);
           }
           updateText(submittedDraft.text);
+          editorClearedOptimistically = false;
+        } else if (editorClearedOptimistically) {
+          // 等待期间用户已写了新内容：两段都保留，且不再自动发送，避免失败的消息凭空消失。
+          const merged = [submittedDraft.text, textRef.current].filter(Boolean).join("\n");
+          resubmitAfterAckRef.current = null;
+          inputApiRef.current?.setText(merged);
+          updateText(merged);
+          updateComposerContent({ text: merged });
           editorClearedOptimistically = false;
         }
       };
@@ -1304,14 +1325,18 @@ function ConversationComposerImpl({
           }
         }
         claimSubmittedDraft();
-        if (requestedDelivery === "startNow") {
+        if (snapshotRef.current !== null) {
           // 原子抢占需要等旧 turn 退出并提交新 TurnStarted ACK；
           // 若编辑器也等整条链路才清空，用户会误以为快捷键未生效。
-          // 先清空可见正文；命令拒绝时用冻结 editor state 原样恢复。
+          // 修复原因（2026-12-28）：普通排队同样要等 ACK，期间继续打字会接在上一条后面，
+          // 第二条排队消息就带着第一条的全文。因此已有会话一律先清空可见正文；
+          // 命令拒绝时用冻结 editor state 原样恢复。
           inputApiRef.current?.clear();
           updateText("");
           cleanupRevision = contentRevisionRef.current;
           editorClearedOptimistically = true;
+          editorAwaitingAckRef.current = true;
+          setEditorAwaitingAck(true);
         }
         const sendResult = await onSendText(promptText, {
           submission,
@@ -1387,6 +1412,8 @@ function ConversationComposerImpl({
         logger.warn(`[v4-composer] 发送失败: ${String(error)}`);
         // ACK 侧失败已由 SessionPane 落定；能走到这里的是 composer 自身链路异常。
       } finally {
+        editorAwaitingAckRef.current = false;
+        setEditorAwaitingAck(false);
         pendingRef.current = false;
         setPending(false);
       }
@@ -1419,6 +1446,13 @@ function ConversationComposerImpl({
       workspacePath,
     ],
   );
+
+  useEffect(() => {
+    const next = resubmitAfterAckRef.current;
+    if (pending || !next) return;
+    resubmitAfterAckRef.current = null;
+    void submit(undefined, undefined, undefined, next.requestedDelivery);
+  }, [pending, submit]);
 
   // Lexical onChange（首字符也稳定回传，见 LexicalChatInput.TextContentPlugin）。
   const handleEditorChange = useCallback(
@@ -2183,7 +2217,7 @@ function ConversationComposerImpl({
           placeholder={placeholder}
           disabled={disabled || mode === "reject"}
           submitting={pending}
-          submitDisabled={pending || !routingAllowsSend || !attachmentsReady || !submissionReady}
+          submitDisabled={submissionBlocked || !routingAllowsSend || !attachmentsReady || !submissionReady}
           allowSubmitWhenEmpty={
             // 发送按钮已把代码评论视为可发送上下文，但这里曾漏掉同一状态，
             // 导致空文本仅附代码评论时 Enter 被编辑器判为空，必须改点发送按钮。
