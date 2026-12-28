@@ -81,3 +81,12 @@ now, not only those that were ready when the conversation started; the computer 
 
 Real apps on a hidden X11 display: calculator, text editor (Arabic, replace), dialog, LibreOffice.
 macOS and Windows need a manual check on a real machine; only the shared logic is covered by tests.
+
+## Settings and start (2026-12-28)
+
+- The Computer Use section in Settings is always shown on supported systems. Its switch turns the plugin
+  on for the next new task.
+- On macOS the section asks for the Accessibility and Screen Recording permissions and shows their real
+  state. The engine starts when the switch is on.
+- The agent process prepared in advance is rebuilt when a plugin is switched on or off, so the next task
+  has the tool.
