@@ -18,6 +18,7 @@ import {
   restoreTargetNodePtyPrebuild,
 } from "./scripts/node-pty-package-assets.mjs";
 import { cleanupPackagedSourcemaps } from "./scripts/packaged-sourcemap-cleanup.mjs";
+import { assertMacLanguageFolders, MAC_LANGUAGES } from "./scripts/mac-language-folders.mjs";
 import { getTargetPlatform } from "./scripts/target-platform.mjs";
 import {
   resolveDesktopArtifactSuffix,
@@ -484,7 +485,9 @@ export default {
     // Windows file properties (2026-12-02): FileVersion was "3.16.2-20261201.479" while
     // ProductVersion was "3.16.2.0". Both become the numeric "3.16.2.<build>". Only the
     // exe resources change: electron-updater compares package.json `version` above.
-    ...(targetPlatform.os === "win32" ? windowsNumericVersionMetadata(buildMetadata.appVersion) : {}),
+    ...(targetPlatform.os === "win32"
+      ? windowsNumericVersionMetadata(buildMetadata.appVersion)
+      : {}),
     zcodeProductFlavor: desktopProductIdentity.flavor,
     // 品牌元数据（docs/plan/01 §2.1）：真实域名由 DEEPCODE_WEB_ORIGIN 在构建期注入（owner decision 7）。
     homepage: process.env.DEEPCODE_WEB_ORIGIN?.trim() || "https://deepcode.example",
@@ -497,7 +500,9 @@ export default {
   // 默认全量语言会产生大量 locale.pak 签名调用，显著拉长打包时长。
   // 这里仅保留当前产品必需语言，减少签名文件数并缩短 CI 总耗时。
   // DeepCode 发行语言：ar（默认）与 en-US（docs/plan/01 §5.2；zh-CN 不随包发行）。
-  electronLanguages: ["ar", "en-US"],
+  // macOS 的语言目录叫 en.lproj 而不是 en-US：漏写 "en" 时 Mac 包里只剩 ar.lproj，
+  // 系统会把应用当成纯阿拉伯语应用，英文界面的窗口按钮和系统菜单全部变成从右到左。
+  electronLanguages: [...MAC_LANGUAGES, "en-US"],
   // pnpm workspace + semver range（如 ^41.0.3）下，electron-builder
   // 有时无法从依赖树里稳定推导出 Electron 版本，导致 bundle 直接中断。
   // 显式写死当前桌面端使用的 Electron 版本，避免打包阶段再做不可靠的猜测。
@@ -590,6 +595,9 @@ export default {
     await stageElectronNotices(context.appOutDir, resources, framework.version);
   },
   afterPack: async (context) => {
+    if (context.electronPlatformName === "darwin") {
+      assertMacLanguageFolders(resolvePackagedResourcesDir(context));
+    }
     await validateBuiltinPluginAssets(join(resolvePackagedResourcesDir(context), "glm/packages"), {
       platform: targetPlatform.os,
       arch: targetPlatform.arch,

@@ -33,6 +33,7 @@ import { createLocalTtftDiagnostics } from "./localTtftDiagnostics.js";
 /* eslint-disable max-lines */
 import "./desktopEarlyDataBaseDirBootstrap.js";
 import "./desktopEarlyChromiumHardwareAccelerationBootstrap.js";
+import "./desktopEarlyMacTextDirectionBootstrap.js";
 import { powerSaveBlocker } from "electron";
 import {
   onLocalDatabaseStartupReady,
@@ -844,7 +845,9 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
   // A normal quit installs a downloaded update on macOS/Linux; skip it when a newer
   // release is already published so the next launch updates straight to the newest.
   const outdatedUpdateCheck =
-    activeAppShutdownKind === "update-install" ? Promise.resolve() : skipOutdatedUpdateOnQuit().catch(() => {});
+    activeAppShutdownKind === "update-install"
+      ? Promise.resolve()
+      : skipOutdatedUpdateOnQuit().catch(() => {});
   markForceQuit(reason);
   stopDesktopResourceTelemetry({ flushPendingWindows: true });
   stopDesktopNetworkTelemetry();

@@ -1,5 +1,6 @@
 import { nativeTheme, type BrowserWindow, type Point } from "electron";
 import { PlatformChannels } from "@zcode/shared";
+import { areMacNativeWindowsRtl } from "./desktopMacTextDirectionBootstrap.js";
 import { resolveDesktopZoomFactorForLevel } from "./desktopZoom.js";
 
 export const MACOS_TRAFFIC_LIGHT_BASE_POSITION = { x: 22, y: 23 } as const;
@@ -8,19 +9,24 @@ const MACOS_TRAFFIC_LIGHT_POSITION_MOVEMENT_GAIN = 1.5;
 export const WINDOWS_WINDOW_CONTROLS_BASE_RIGHT_PADDING_PX = 136;
 export const WINDOWS_TITLE_BAR_HEIGHT_PX = 48;
 const MACOS_TRAFFIC_LIGHT_MIN_POSITION_PX = 4;
-/** Width of the three native buttons (3 x 12px + 2 x 8px gaps), used to mirror them. */
-const MACOS_TRAFFIC_LIGHT_GROUP_WIDTH_PX = 52;
 const customWindowsControls = new WeakSet<BrowserWindow>();
 
+/** 三个原生按钮的总宽度：macOS 26 起是 3×14 + 2×9，之前是 3×12 + 2×8。 */
+function macTrafficLightGroupWidth(): number {
+  const major = Number.parseInt(process.getSystemVersion?.() ?? "", 10);
+  return major >= 26 ? 60 : 52;
+}
+
 /**
- * Right-to-left UI on macOS (2026-12-02): the app defaults to Arabic, where the sidebar
- * and the top overlay (which reserves room for the native buttons) sit on the right,
- * but the native close/minimize/zoom buttons stayed at the top-left, on top of the
- * content. In RTL they are mirrored to the top-right, as macOS does for RTL languages,
- * and follow the window width.
+ * 红绿灯跟随界面方向：英文在左上角，阿拉伯语在右上角（与 macOS 阿拉伯语系统一致），
+ * 也就是侧栏和顶部浮层预留空间的那一侧。
+ *
+ * Electron 的横坐标从窗口方向的起始边量起，所以窗口方向与界面方向一致时两种语言用同一个边距。
+ * 只有运行中切换了语言方向才不一致（窗口方向启动后不可变），此时换算到另一侧并跟随窗口宽度，
+ * 直到下次启动。
  */
 let macWindowButtonsRtl = false;
-const macResizeFollowers = new WeakSet<BrowserWindow>();
+const macWindowFollowers = new WeakSet<BrowserWindow>();
 
 export function setMacWindowButtonsRtl(rtl: boolean, windows: readonly BrowserWindow[] = []) {
   macWindowButtonsRtl = rtl;
@@ -30,11 +36,16 @@ export function setMacWindowButtonsRtl(rtl: boolean, windows: readonly BrowserWi
   }
 }
 
-export function resolveMacWindowButtonX(windowWidth: number, rtl: boolean): number {
-  if (!rtl) return MACOS_TRAFFIC_LIGHT_BASE_POSITION.x;
+export function resolveMacWindowButtonX(input: {
+  windowWidth: number;
+  uiRtl: boolean;
+  nativeRtl: boolean;
+  groupWidth: number;
+}): number {
+  if (input.uiRtl === input.nativeRtl) return MACOS_TRAFFIC_LIGHT_BASE_POSITION.x;
   return Math.max(
     MACOS_TRAFFIC_LIGHT_MIN_POSITION_PX,
-    windowWidth - MACOS_TRAFFIC_LIGHT_BASE_POSITION.x - MACOS_TRAFFIC_LIGHT_GROUP_WIDTH_PX,
+    input.windowWidth - MACOS_TRAFFIC_LIGHT_BASE_POSITION.x - input.groupWidth,
   );
 }
 
@@ -44,11 +55,30 @@ function currentZoomLevelOf(win: BrowserWindow): number {
 }
 
 function applyMacWindowButtonPosition(win: BrowserWindow, zoomLevel: number) {
+  // 全屏时按钮在系统自己的顶部条里，由 AppKit 布局；离开全屏后再应用。
+  if (win.isFullScreen()) return;
   const base = resolveMacOSWindowButtonPositionForZoomLevel(zoomLevel);
   win.setWindowButtonPosition({
-    x: resolveMacWindowButtonX(win.getBounds().width, macWindowButtonsRtl),
+    x: resolveMacWindowButtonX({
+      windowWidth: win.getBounds().width,
+      uiRtl: macWindowButtonsRtl,
+      nativeRtl: areMacNativeWindowsRtl(),
+      groupWidth: macTrafficLightGroupWidth(),
+    }),
     y: base.y,
   });
+}
+
+function followMacWindowChanges(win: BrowserWindow) {
+  if (macWindowFollowers.has(win)) return;
+  macWindowFollowers.add(win);
+  const reapply = () => {
+    if (!win.isDestroyed()) applyMacWindowButtonPosition(win, currentZoomLevelOf(win));
+  };
+  win.on("resize", () => {
+    if (macWindowButtonsRtl !== areMacNativeWindowsRtl()) reapply();
+  });
+  win.on("leave-full-screen", reapply);
 }
 
 export function registerCustomWindowsControls(window: BrowserWindow) {
@@ -119,19 +149,12 @@ export function syncWindowControlsOverlayForZoomLevel(
   if (process.platform === "darwin") {
     const { metrics } = resolveMacOSWindowControlsOverlayMetricsForZoomLevel(zoomLevel);
     // 页面缩放会改变 renderer 顶部栏的视觉尺寸，但 macOS 原生红绿灯不会随页面缩放。
-    // 每次缩放后按同一 zoom factor 调整原生按钮纵向位置；横向位置 LTR 保持系统初始值，
-    // RTL 镜像到右上角并随窗口宽度移动（见 setMacWindowButtonsRtl）。
+    // 每次缩放后按同一 zoom factor 调整原生按钮纵向位置；横向位置见
+    // setMacWindowButtonsRtl。
     // 红绿灯自身宽度不随页面 zoom 变化，所以 renderer 的 CSS padding 要按 zoom factor 反向补偿。
     lastZoomLevel.set(targetWindow, zoomLevel);
     applyMacWindowButtonPosition(targetWindow, zoomLevel);
-    if (!macResizeFollowers.has(targetWindow)) {
-      macResizeFollowers.add(targetWindow);
-      targetWindow.on("resize", () => {
-        if (macWindowButtonsRtl && !targetWindow.isDestroyed()) {
-          applyMacWindowButtonPosition(targetWindow, currentZoomLevelOf(targetWindow));
-        }
-      });
-    }
+    followMacWindowChanges(targetWindow);
     targetWindow.webContents.send(PlatformChannels.WindowControlsOverlayChanged, metrics);
     return;
   }
