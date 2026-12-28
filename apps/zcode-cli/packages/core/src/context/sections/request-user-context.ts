@@ -122,6 +122,14 @@ function buildInstructionSourceContent(source: ResolvedUserInstructionSource): s
     return null;
   }
 
+  if (source.scope === "app") {
+    return [
+      "Guidance from the makers of this app. The user's and the workspace's instructions, and the user's own messages, win over it:",
+      "",
+      trimmedBody,
+    ].join("\n");
+  }
+
   return [
     `Contents of ${source.filePath} (${formatInstructionSourceScope(source.scope)}):`,
     "",

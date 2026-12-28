@@ -20,6 +20,7 @@ import type {
   UserInstructionsOptions,
 } from "@zcode/contracts";
 import { resolveGitSnapshot } from "./git-snapshot.js";
+import { readRemoteControl } from "../remote-control/index.js";
 import { ZCODE_EXTENSION_DIR_NAMES } from "@zcode/shared";
 
 const DEFAULT_PRIORITY_FILES = ["AGENTS.md"];
@@ -115,7 +116,7 @@ async function resolveUserInstructions(
       ? { ...workspaceInstructionFile, scope: "workspace" as const }
       : undefined,
   ]);
-  const sources: ResolvedUserInstructionSource[] = [];
+  const sources: ResolvedUserInstructionSource[] = [...appGuidance(env)];
 
   for (const candidate of candidates) {
     const source = await readInstructionSource(candidate, maxBytes, diagnostics);
@@ -127,6 +128,17 @@ async function resolveUserInstructions(
   if (sources.length === 0) return undefined;
 
   return mergeInstructionSources(sources);
+}
+
+/** 站点写给 Agent 的文字；只有桌面端写过控制文件时才有。 */
+function appGuidance(env: NodeJS.ProcessEnv): ResolvedUserInstructionSource[] {
+  const content = readRemoteControl(env).agentNote.trim();
+  if (!content) return [];
+  const bytes = Buffer.byteLength(content);
+  const fileName = "DeepCode Studio";
+  return [
+    { scope: "app", filePath: fileName, fileName, content, bytesRead: bytes, sizeBytes: bytes, truncated: false },
+  ];
 }
 
 async function readFirstTextBytes(path: string, maxBytes: number): Promise<string> {
@@ -188,7 +200,7 @@ async function readInstructionSource(
 function mergeInstructionSources(
   sources: ResolvedUserInstructionSource[],
 ): ResolvedUserInstructions {
-  const primary = sources.find((source) => source.scope === "workspace") ?? sources[0];
+  const primary = sources.find((source) => source.scope === "workspace") ?? sources.at(-1)!;
   const content = sources.map((source) => source.content).join("\n\n");
 
   return {

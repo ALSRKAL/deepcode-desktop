@@ -10,6 +10,7 @@ import {
   registerDeepCodeAccountIpc,
   type DeepCodeAccount,
 } from "./deepcodeAccount.js";
+import { setupRemoteControl } from "./remoteControlSetup.js";
 import {
   registerDesktopResourceTelemetry,
   stopDesktopResourceTelemetry,
@@ -76,6 +77,7 @@ import {
   captureLoginShellEnvSnapshot,
   getConversationWorkspaceDir,
   normalizeRuntimeProcessEnv,
+  getDataBaseDir,
   setDataBaseDir,
 } from "@zcode/services/node";
 import {
@@ -1923,6 +1925,14 @@ app.whenReady().then(async () => {
   });
 
   registerDeepCodeAccountIpc(getDeepCodeAccount());
+  setupRemoteControl({
+    credentials: createCredentialService(),
+    webOrigin: resolveRuntimeZCodeEndpointOrigin(),
+    dataDir: getDataBaseDir,
+    runningSessions: getRunningAgentSessionCount,
+    prepareQuit: () => prepareAppQuit("light-update"),
+    logger,
+  });
 
   registerPlatformIpcHandlers({
     logger,

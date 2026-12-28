@@ -1,3 +1,4 @@
+import { workerTarget } from "../live/runtime.js";
 import { realpath } from "node:fs/promises";
 import { resolve as resolvePath } from "node:path";
 import { Worker } from "node:worker_threads";
@@ -81,7 +82,9 @@ export function prepareHostStorage(
   hostId?: string,
 ): Promise<HostStoragePreparationResult> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./tasksStorageWorker.js", import.meta.url), {
+    const { url, argv } = workerTarget(new URL("./tasksStorageWorker.js", import.meta.url));
+    const worker = new Worker(url, {
+      argv,
       workerData: { path, ...(hostId ? { hostId } : {}) },
     });
     let done = false;

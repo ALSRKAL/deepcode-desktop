@@ -1,5 +1,11 @@
 /** English translations */
 const enUS: Record<string, string> = {
+  "deepcode.notice.open": "Open page",
+  "deepcode.lightUpdate.ready": "A new improvement is ready.",
+  "deepcode.lightUpdate.restart": "Restart now",
+  "deepcode.lightUpdate.hint": "Or it starts the next time you open the app.",
+  "deepcode.lightUpdate.busy": "A conversation is running. The improvement starts the next time you open the app.",
+  "deepcode.toolPaused": "Paused by DeepCode",
   "deepcode.paidLock.badge": "No credits",
   "deepcode.paidLock.message": "Your plan's credits are used up, so this model is off until you renew. Free models still work. Click to renew.",
   "deepcode.paidLock.notice": "Your plan's credits are used up, so {model} is off until you renew. Free models keep working until {date}.",

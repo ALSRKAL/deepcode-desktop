@@ -8,6 +8,7 @@ import {
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import type {
   DeepCodeAuthState,
+  RemoteControlView,
   DeepCodeSubscriptionStatusResult,
   DeepCodeTranscriptionResult,
   WebRemoteControlResetPairingRequest,
@@ -570,6 +571,16 @@ contextBridge.exposeInMainWorld("zcode", {
       ipcRenderer.on(PlatformChannels.DeepCodeAuthChanged, handler);
       return () => ipcRenderer.removeListener(PlatformChannels.DeepCodeAuthChanged, handler);
     },
+    getRemoteControl: (): Promise<RemoteControlView> =>
+      ipcRenderer.invoke(PlatformChannels.DeepCodeGetRemoteControl),
+    onRemoteControlChanged: (callback: (view: RemoteControlView) => void): (() => void) => {
+      const handler = (_event: unknown, view: RemoteControlView) => callback(view);
+      ipcRenderer.on(PlatformChannels.DeepCodeRemoteControlChanged, handler);
+      return () =>
+        ipcRenderer.removeListener(PlatformChannels.DeepCodeRemoteControlChanged, handler);
+    },
+    restartForUpdate: (): Promise<"restarting" | "busy"> =>
+      ipcRenderer.invoke(PlatformChannels.DeepCodeRestartForUpdate),
   },
   /** 同步读取当前桌面窗口页面缩放档位 */
   getDesktopZoomLevel: async (): Promise<DesktopZoomState> => {

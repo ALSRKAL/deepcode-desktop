@@ -130,6 +130,20 @@ describe("managed content sync (D-09)", () => {
     expect(readFileSync(join(managedRoot, "revision"), "utf8").trim()).toBe("3");
   });
 
+  it("removes a skill the site no longer publishes, and nothing outside its own folder", async () => {
+    const service = makeService();
+    await service.sync({ force: true });
+    writeFileSync(join(managedRoot, "keep.txt"), "x");
+    const usualSite = baseUrl;
+    const { http } = await startServer(() => ({ ...manifest(), revision: 5, skills: [] }), skillArchive);
+    expect((await makeService().sync({ force: true })).status).toBe("synced");
+    expect(existsSync(join(managedRoot, "skills", skillId))).toBe(false);
+    expect(existsSync(join(managedRoot, "keep.txt"))).toBe(true);
+    http.close();
+    baseUrl = usualSite;
+    await makeService().sync({ force: true });
+  });
+
   it("rejects a tampered archive (hash mismatch)", async () => {
     const tampered = Buffer.from(skillArchive);
     tampered[tampered.length - 20] = tampered[tampered.length - 20]! ^ 0xff;

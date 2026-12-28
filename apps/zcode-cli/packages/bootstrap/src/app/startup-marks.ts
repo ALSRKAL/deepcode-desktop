@@ -1,5 +1,6 @@
 import type { ConfigResult } from "@zcode/adapters/config";
 import { discoverNodePluginsSync } from "@zcode/adapters/plugins";
+import { withRemotePauses } from "@zcode/adapters/remote-control";
 import type { AgentRuntimeConfig } from "@zcode/core";
 import type { Logger, McpServerConfig, PluginLoadOutcome } from "@zcode/contracts";
 import type { StartupTimer } from "../startup-logging.js";
@@ -20,7 +21,7 @@ export async function resolveStartupPlugins(input: {
   const pluginStorageRoot =
     input.options.pluginStorageRoot ?? getPluginStorageRoot(input.cliStorageRoot);
   const pluginOutcome = discoverNodePluginsSync({
-    config: input.configResult.config.plugins,
+    config: withRemotePauses(input.configResult.config.plugins, input.env),
     env: input.env ?? process.env,
     officialPluginRoots: await resolveOfficialPluginRoots({
       extraRoots: input.options.officialPluginRoots,

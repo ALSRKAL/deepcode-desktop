@@ -22,6 +22,8 @@ export function resolveDesktopProductionCleanPaths(cwd) {
     // plugin-sandbox（tsup.config.ts 的 outDir）同理：UI 插件沙箱的 preload bundle
     // 走非清空输出，不进清理列表会让旧 guest 脚本残留在安装包里。
     resolve(cwd, "out/plugin-sandbox"),
+    // 轻量更新的进程入口；typecheck 也会往这里写声明文件，不能带进安装包。
+    resolve(cwd, "out/live"),
     resolve(cwd, "out/.main-build-ready"),
     resolve(cwd, "out/.host-build-ready"),
     resolve(cwd, "out/.preload-build-ready"),

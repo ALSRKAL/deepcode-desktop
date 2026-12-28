@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { SkillRoot, SkillSource } from "@zcode/contracts";
 import { ZCODE_EXTENSION_DIR_NAMES } from "@zcode/shared";
+import { managedSkillsRoot } from "../remote-control/index.js";
 
 const GIT_MARKER = ".git";
 const HOME_PREFIX = "~/";
@@ -66,6 +67,9 @@ export async function resolveDefaultSkillRoots(
       })),
     );
   }
+
+  // 站点发布的技能排在用户和项目的技能之后：同名时永远是用户自己的生效。
+  if (includeZcode) roots.push(root(managedSkillsRoot(options.homeDirectory), "user", "zcode", nextPriority()));
 
   roots.push(...(options.extraResolvedRoots ?? []));
 

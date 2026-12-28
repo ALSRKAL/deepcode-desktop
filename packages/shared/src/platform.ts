@@ -461,6 +461,13 @@ export interface DeepCodeAccountBridge {
   /** 仅接受以 `/` 开头的门户同源路径。 */
   openPortal(path: string): Promise<void>;
   onAuthChanged(handler: (state: DeepCodeAuthState) => void): () => void;
+  /** 站点关闭的功能、公告和已就绪的轻量更新（docs/specs/remote-control-and-light-updates.md）。 */
+  getRemoteControl?(): Promise<import("./remote-control.js").RemoteControlView>;
+  onRemoteControlChanged?(
+    handler: (view: import("./remote-control.js").RemoteControlView) => void,
+  ): () => void;
+  /** `busy`：有对话正在运行，没有重启。 */
+  restartForUpdate?(): Promise<"restarting" | "busy">;
 }
 
 export interface DesktopZoomState {

@@ -27,7 +27,8 @@ export interface UserInstructionsOptions {
   maxBytes?: number;
 }
 
-export type UserInstructionSourceScope = "user" | "workspace";
+/** "app": short guidance from the makers of the app, below everything the user wrote. */
+export type UserInstructionSourceScope = "app" | "user" | "workspace";
 
 export interface ResolvedUserInstructionSource {
   scope: UserInstructionSourceScope;

@@ -95,6 +95,11 @@ function createSharedDefines() {
     __ZCODIUM_UPDATE_ORIGIN__: JSON.stringify(
       process.env.DEEPCODE_UPDATE_ORIGIN?.trim() ?? process.env.ZCODIUM_UPDATE_ORIGIN?.trim() ?? "",
     ),
+    // 轻量更新与站点内容的签名公钥（base64 SPKI）。留空表示不接受轻量更新 / 不同步内容。
+    __DEEPCODE_LIVE_PUBLIC_KEY__: JSON.stringify(process.env.DEEPCODE_LIVE_PUBLIC_KEY?.trim() ?? ""),
+    __DEEPCODE_CONTENT_PUBLIC_KEY__: JSON.stringify(
+      process.env.DEEPCODE_CONTENT_PUBLIC_KEY?.trim() ?? "",
+    ),
     // 客户端只有一个 CDN 配置，与发布端 OSS 目标列表分离。
     __ZCODE_CDN_BASE_URL__: JSON.stringify(env.ZCODE_CDN_BASE_URL?.trim() || ""),
   };
@@ -133,6 +138,8 @@ export default defineConfig([
     entry: {
       "main/index": "src/main/bootstrap.ts",
       "main/gui": "src/main/gui.ts",
+      // 轻量更新的 host/scheduler/Worker 都从安装包里的这个入口启动。
+      "live/process": "src/live/process.ts",
       "main/browserWebmRecorder": "src/main/browserView/electronBrowserWebmRecorder.ts",
       // 资源管理器「存储」tab 的扫描 Worker：main 持有 StorageService，遍历放独立线程，供 new Worker(new URL()) 解析。
       "main/storageScanWorker": "src/main/storageScanWorker.ts",

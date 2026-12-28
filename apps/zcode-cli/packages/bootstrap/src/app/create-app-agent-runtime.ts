@@ -113,6 +113,7 @@ export function createAppAgentRuntime(input: AppAgentRuntimeInput): AgentRuntime
       ? createExtensionService({
           addedServers,
           configuredMcpServers: input.configuredMcpServers,
+          env: options.env,
           getSkillPort: () => skillPort,
           logger,
           userConfigPath: configResult.sources.user.path,

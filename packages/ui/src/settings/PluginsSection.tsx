@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { Switch } from "@/components/ui/switch.js";
+import { useRemoteControl } from "@/remote-control/remoteControl.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TID_PLUGIN_STORE_BROWSE } from "@zcode/shared";
 import type { ZCodePluginInfo, ZCodePluginScope, ZCodePluginUserConfigOption } from "@zcode/shared";
@@ -159,6 +160,9 @@ function PluginList({
   onVisibleCountChange?: (count: number) => void;
 }) {
   const { intl, locale } = useZCodeIntl();
+  // 插件 id 带来源后缀（`pdf@deepcode`），站点只认名字。
+  const paused = useRemoteControl().disabled;
+  const isPaused = (pluginId: string) => paused.includes(pluginId.split("@")[0]!);
   const targetServiceResolution = useWorkspaceServicesResolution(
     target?.workspacePath,
     target?.remoteSessionId,
@@ -617,6 +621,11 @@ function PluginList({
               </DropdownMenu>
             )}
             <div className="flex shrink-0 items-center gap-2">
+              {isPaused(plugin.id) ? (
+                <span className="text-ui-sm text-warning">
+                  {intl.formatMessage({ id: "deepcode.toolPaused" })}
+                </span>
+              ) : null}
               {togglingPluginId === plugin.id ? (
                 <Loader2
                   className="size-4 animate-spin text-foreground-subtle"
@@ -637,7 +646,7 @@ function PluginList({
                 data-testid="plugin-settings-enabled-switch"
                 data-plugin-id={plugin.id}
                 checked={plugin.enabled}
-                disabled={togglingPluginId === plugin.id}
+                disabled={togglingPluginId === plugin.id || isPaused(plugin.id)}
                 aria-busy={togglingPluginId === plugin.id}
                 aria-label={intl.formatMessage(
                   {

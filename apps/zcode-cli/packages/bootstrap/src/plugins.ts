@@ -1,6 +1,7 @@
 import type { ResolveZCodePluginsOptions } from "./plugin-types.js";
 import { resolveOfficialPluginRoots } from "./app/bundled-plugins.js";
 import { discoverNodePluginsSync } from "@zcode/adapters/plugins";
+import { withRemotePauses } from "@zcode/adapters/remote-control";
 import type { PluginLoadOutcome } from "@zcode/contracts";
 import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "./app/official-plugin-definitions.js";
 import { resolvePluginContext } from "./plugin-context.js";
@@ -11,7 +12,7 @@ export async function resolveZCodePlugins(
   const { configResult, pluginStorageRoot, workingDirectory } = resolvePluginContext(options);
 
   return discoverNodePluginsSync({
-    config: configResult.config.plugins,
+    config: withRemotePauses(configResult.config.plugins, options.env),
     env: options.env ?? process.env,
     officialPluginRoots: await resolveOfficialPluginRoots({
       extraRoots: options.officialPluginRoots,

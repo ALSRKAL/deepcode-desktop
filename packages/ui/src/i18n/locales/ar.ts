@@ -1,5 +1,11 @@
 /** Arabic translations (machine-translated draft; needs human review) */
 const ar: Record<string, string> = {
+  "deepcode.notice.open": "افتح الصفحة",
+  "deepcode.lightUpdate.ready": "تحسين جديد جاهز.",
+  "deepcode.lightUpdate.restart": "أعد التشغيل الآن",
+  "deepcode.lightUpdate.hint": "أو يعمل وحده عند فتح التطبيق مرة ثانية.",
+  "deepcode.lightUpdate.busy": "توجد محادثة تعمل الآن. سيعمل التحسين عند فتح التطبيق مرة ثانية.",
+  "deepcode.toolPaused": "أوقفناها مؤقتًا",
   "deepcode.paidLock.badge": "نفد الرصيد",
   "deepcode.paidLock.message": "انتهى رصيد خطتك، فتوقف هذا النموذج حتى التجديد. النماذج المجانية تعمل. اضغط للتجديد.",
   "deepcode.paidLock.notice": "انتهى رصيد خطتك، فتوقف {model} حتى التجديد. النماذج المجانية تعمل حتى {date}.",

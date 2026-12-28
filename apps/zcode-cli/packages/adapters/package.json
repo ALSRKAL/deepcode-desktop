@@ -66,6 +66,10 @@
       "types": "./dist/plugins/index.d.ts",
       "import": "./dist/plugins/index.js"
     },
+    "./remote-control": {
+      "types": "./dist/remote-control/index.d.ts",
+      "import": "./dist/remote-control/index.js"
+    },
     "./auth": {
       "types": "./dist/auth/index.d.ts",
       "import": "./dist/auth/index.js"

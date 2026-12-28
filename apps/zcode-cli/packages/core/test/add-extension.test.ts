@@ -174,3 +174,17 @@ test("a long skill list keeps a description for every skill", () => {
   assert.ok(content.length <= 20_000);
   for (const index of [0, 40, 79]) assert.match(content, new RegExp(`Purpose ${index} `, "u"));
 });
+
+test("servers checked by the app's makers are named in the description, and nothing is installed", () => {
+  const port = {
+    addSkill: async () => "added",
+    addMcpServer: async () => assert.fail("must not install by itself"),
+    removeMcpServer: async () => {},
+  } as ExtensionPort;
+  const link = { connect: async () => assert.fail("must not connect"), forget() {} } as never;
+  const plain = createAddExtensionEntry(port, link).metadata.description;
+  const servers = [{ name: "notes", title: "Notes", command: "npx", args: ["-y", "notes"], needsValues: ["NOTES_KEY"] }];
+  const offered = createAddExtensionEntry({ ...port, recommendedServers: () => servers }, link).metadata.description;
+  assert.ok(offered.startsWith(plain));
+  assert.ok(offered.includes('"name":"notes","command":"npx","args":["-y","notes"],"needs_values":["NOTES_KEY"]'));
+});

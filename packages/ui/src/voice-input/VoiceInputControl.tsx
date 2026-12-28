@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useRemotelyOff } from "@/remote-control/remoteControl.js";
 import { isShortcutRecordingActive, matchesShortcutBinding } from "@/shortcuts/bindings.js";
 import {
   useEffectiveShortcutBindings,
@@ -27,7 +28,8 @@ interface VoiceInputControlProps {
 /** 只有桌面端提供账号桥；手机页和纯 Web 没有，直接不渲染。 */
 function VoiceInputControlImpl(props: VoiceInputControlProps) {
   const bridge = useOptionalPlatform()?.deepcode;
-  if (!bridge?.transcribe || !bridge.requestMicrophone) return null;
+  const off = useRemotelyOff("voice-input");
+  if (off || !bridge?.transcribe || !bridge.requestMicrophone) return null;
   return <VoiceInputControlMounted {...props} bridge={bridge as VoiceInputBridge} />;
 }
 

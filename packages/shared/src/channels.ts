@@ -435,6 +435,12 @@ export const PlatformChannels = {
   DeepCodeOpenPortal: "deepcode:open-portal",
   /** Main → Renderer：账号状态变化（登录完成/登出/密钥被撤销） */
   DeepCodeAuthChanged: "deepcode:auth-changed",
+  /** Renderer → Main：站点关闭的功能、公告、已就绪的轻量更新 */
+  DeepCodeGetRemoteControl: "deepcode:get-remote-control",
+  /** Main → Renderer：上面的内容有变化 */
+  DeepCodeRemoteControlChanged: "deepcode:remote-control-changed",
+  /** Renderer → Main：重启以使用已下载的轻量更新；有对话在运行时不重启 */
+  DeepCodeRestartForUpdate: "deepcode:restart-for-update",
 } as const;
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
@@ -1146,5 +1152,17 @@ export interface PlatformChannelMap {
   [PlatformChannels.DeepCodeAuthChanged]: {
     request: import("./platform.js").DeepCodeAuthState;
     response: void;
+  };
+  [PlatformChannels.DeepCodeGetRemoteControl]: {
+    request: void;
+    response: import("./remote-control.js").RemoteControlView;
+  };
+  [PlatformChannels.DeepCodeRemoteControlChanged]: {
+    request: import("./remote-control.js").RemoteControlView;
+    response: void;
+  };
+  [PlatformChannels.DeepCodeRestartForUpdate]: {
+    request: void;
+    response: "restarting" | "busy";
   };
 }

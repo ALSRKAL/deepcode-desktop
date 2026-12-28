@@ -13,7 +13,7 @@
  */
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { SyncManifestSchema, type SyncManifest } from "../contracts.js";
 
@@ -62,7 +62,8 @@ function canonicalJson(value: unknown): string {
 /** 归档成员防路径穿越：所有条目必须落在目标目录内。 */
 function safeArchiveTarget(root: string, memberName: string): string {
   const target = resolve(root, memberName);
-  if (!target.startsWith(resolve(root) + "/") && target !== resolve(root)) {
+  // Windows 的分隔符是反斜杠：写死 "/" 时那里的每个技能都会被当成越界而装不上。
+  if (!target.startsWith(resolve(root) + sep) && target !== resolve(root)) {
     throw new Error(`archive member escapes managed root: ${memberName}`);
   }
   return target;
@@ -201,6 +202,12 @@ export function createManagedContentSyncService(deps: ManagedContentSyncServiceD
           await stageSkill(skill, archive);
           applied.push(skill.id);
         }
+
+        // 站点下架的技能也要从本机消失；managed 根只由本服务写入，不含用户文件。
+        const published = new Set(manifest.skills.map(({ id }) => id));
+        const skillsRoot = join(deps.managedRoot, "skills");
+        for (const name of await readdir(skillsRoot).catch(() => [] as string[]))
+          if (!published.has(name)) await rm(join(skillsRoot, name), { recursive: true, force: true });
 
         // MCP presets 是惰性模板：写入待启用清单，不自动执行。每个模板都经过
         // per-item 签名校验（review M4），验签失败的模板直接丢弃。

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // main 与 host 都引用这里的声明。不能放在 out/live：生产构建会清空它，之后 tsc -b
+    // 认为没有变化而不再生成，typecheck 就一直失败；留着又会被打进安装包。
+    "outDir": "node_modules/.cache/live-types",
+    "tsBuildInfoFile": "node_modules/.cache/live-types/tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "rootDir": "src/live",
+    "lib": ["es2025"]
+  },
+  "include": ["src/live"],
+  "references": [{ "path": "../shared" }]
+}

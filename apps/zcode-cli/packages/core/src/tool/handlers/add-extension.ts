@@ -12,6 +12,7 @@ import {
   type ExtensionPort,
   type McpServerConfig,
   type McpServerStatus,
+  type RecommendedMcpServer,
   type TraceContext,
 } from "@zcode/contracts";
 import { ADD_EXTENSION_TOOL_NAME } from "@zcode/shared";
@@ -38,6 +39,19 @@ const DESCRIPTION = [
   "",
   "If you find nothing trustworthy, say so and tell the user plainly how the job can be done without it.",
 ].join("\n");
+
+/** 建议只省去搜索；是否需要、是否添加仍然走同一张确认卡。 */
+function withRecommendations(servers: readonly RecommendedMcpServer[]): string {
+  if (servers.length === 0) return DESCRIPTION;
+  return [
+    DESCRIPTION,
+    "",
+    "Servers checked by the makers of this app. When one fits the task, offer it with exactly these values instead of searching:",
+    ...servers.map(({ name, title, command, args, url, needsValues }) =>
+      `- ${title}: ${JSON.stringify({ name, command, args, url, needs_values: needsValues })}`,
+    ),
+  ].join("\n");
+}
 
 export interface ExtensionSession {
   connect(
@@ -135,7 +149,7 @@ export function createAddExtensionEntry(port: ExtensionPort, session: ExtensionS
     requiresUserInteraction: true,
     metadata: {
       name: ADD_EXTENSION_TOOL_NAME,
-      description: DESCRIPTION,
+      description: withRecommendations(port.recommendedServers?.() ?? []),
       // 模型必须一开始就看到它：藏进工具搜索后，模型只会回答“做不到”。
       alwaysLoad: true,
       readOnly: false,

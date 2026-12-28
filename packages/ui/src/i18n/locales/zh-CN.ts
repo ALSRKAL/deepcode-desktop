@@ -1,5 +1,11 @@
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
+  "deepcode.notice.open": "打开页面",
+  "deepcode.lightUpdate.ready": "新的改进已就绪。",
+  "deepcode.lightUpdate.restart": "立即重启",
+  "deepcode.lightUpdate.hint": "也会在下次打开应用时自动生效。",
+  "deepcode.lightUpdate.busy": "有对话正在运行，改进将在下次打开应用时生效。",
+  "deepcode.toolPaused": "DeepCode 已暂停",
   "deepcode.paidLock.badge": "额度已用完",
   "deepcode.paidLock.message": "套餐额度已用完，续订前此模型不可用；免费模型仍可使用。点击续订。",
   "deepcode.paidLock.notice": "套餐额度已用完，续订前 {model} 不可用。免费模型可继续使用至 {date}。",

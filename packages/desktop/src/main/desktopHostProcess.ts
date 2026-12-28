@@ -1,3 +1,4 @@
+import { forkTarget } from "../live/runtime.js";
 import { recordDesktopDiagnostic } from "./localDiagnosticSink.js";
 import { ingestToolExecResource } from "./desktopResourceTelemetry.js";
 import { ingestMcpResourceSamples } from "./processResourceMcpTelemetrySource.js";
@@ -244,7 +245,8 @@ export function spawnHostProcess(
     ...(RUNTIME_ZCODE_DEBUG ? [`--inspect-brk=${RUNTIME_ZCODE_DEBUG}`] : []),
     "--no-warnings",
   ];
-  const child = electronUtilityProcess.fork(hostModulePath, [], {
+  const target = forkTarget(hostModulePath);
+  const child = electronUtilityProcess.fork(target.path, target.args, {
     serviceName: formatZCodeHostProcessName(label),
     execArgv,
     env: {

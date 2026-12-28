@@ -152,3 +152,39 @@ test("not now lets the agent continue, and the same turn does not ask twice", as
   assert.equal(asked.length, 2);
   assert.equal((await broker.requestPermission(request("Bash", "2"))).reason, "STOP");
 });
+
+test("a tool paused by the app's makers is not loaded and is never offered", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "tool-paused-"));
+  try {
+    await mkdir(join(directory, ".deepcode", "live"), { recursive: true });
+    const control = join(directory, ".deepcode", "live", "control.json");
+    const userConfigPath = join(directory, "user.json");
+    await writeFile(userConfigPath, JSON.stringify({ plugins: {} }));
+    const options = {
+      env: { ...process.env, ZCODE_DATA_BASE_DIR: directory },
+      pluginStorageRoot: join(directory, "plugins"),
+      userConfigPath,
+      platform: "linux",
+    };
+    const load = async () => {
+      const configResult = createConfig({ env: options.env, userConfigPath, workingDirectory: directory });
+      const pluginOutcome = await resolveZCodePlugins({ ...options, configResult, workingDirectory: directory });
+      const service = createToolSwitchService({
+        browserAvailable: true,
+        cliStorageRoot: directory,
+        options,
+        pluginOutcome,
+        workingDirectory: directory,
+      } as never);
+      const pdf = pluginOutcome.plugins.find((plugin) => plugin.id === "pdf@zcode-plugins-official");
+      return { on: pdf?.enabled, offered: service.listOff().some((tool) => tool.id === "pdf") };
+    };
+    assert.deepEqual(await load(), { on: true, offered: false });
+    await writeFile(control, JSON.stringify({ disabled: ["pdf"] }));
+    assert.deepEqual(await load(), { on: false, offered: false });
+    await writeFile(control, JSON.stringify({ disabled: [] }));
+    assert.deepEqual(await load(), { on: true, offered: false });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- desktop runtime/env 解析需要集中维护 main/host/remote assets 的启动边界，拆分会扩大远程连接回归面。 */
+import { liveAgentEntry } from "../live/runtime.js";
 import { existsSync, readFileSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve, win32 } from "node:path";
@@ -319,6 +320,8 @@ function resolveBundledZCodeAgentBinaryPath(): string | undefined {
   const entrySegments = runtime.resolveEntrySegments(process.platform);
   const platformKey = resolvePlatformKeyForPackagedApp();
   const candidates = [
+    // 轻量更新里的 main 与 Agent 是一起构建的，必须成对使用。
+    liveAgentEntry(entrySegments),
     isElectronAppPackaged()
       ? join(process.resourcesPath, runtime.bundledResourceDir, ...entrySegments)
       : null,

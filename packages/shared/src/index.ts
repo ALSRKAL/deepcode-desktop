@@ -260,6 +260,7 @@ export * from "./assistant-presentation.js";
 export * from "./tool-call-summary.js";
 export * from "./tool-identity.js";
 export * from "./turn-on-tool.js";
+export * from "./remote-control.js";
 export * from "./add-extension.js";
 export * from "./streaming-tool-input-preview.js";
 export * from "./tool-plan-adapter.js";

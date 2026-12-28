@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -117,8 +117,26 @@ function resolveCommitCount() {
   return fromEnv && NUMERIC_PATTERN.test(fromEnv) ? fromEnv : "0";
 }
 
+/**
+ * 轻量更新是为一个已安装的版本构建的：版本串必须与那个版本完全相同，而不是当前 commit 的。
+ * 与下面的规则一致，只是把 HEAD 换成那个版本的 tag；读不到就直接失败，不能悄悄换成别的版本。
+ */
+function collectBaseReleaseVersion(ref) {
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: workspaceDir, encoding: "utf8" }).trim();
+  const upstreamBaseline = JSON.parse(git("show", `${ref}:package.json`)).version;
+  const date = new Date(git("log", "-1", "--format=%cI", `${ref}^{commit}`))
+    .toISOString()
+    .slice(0, 10)
+    .replace(/-/g, "");
+  const count = git("rev-list", "--count", `${ref}^{commit}`);
+  return { appVersion: formatRollingAppVersion(upstreamBaseline, date, count), upstreamBaseline };
+}
+
 /** 桌面 / server / web 构建配置的统一入口：一次取出滚动版本串与上游基线。 */
 export function collectRollingAppVersion() {
+  const baseRef = process.env.DEEPCODE_LIVE_BASE_REF?.trim();
+  if (baseRef) return collectBaseReleaseVersion(baseRef);
   const upstreamBaseline = resolveUpstreamBaseline();
   return {
     appVersion: formatRollingAppVersion(

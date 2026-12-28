@@ -1,4 +1,5 @@
 import { app } from "electron";
+import { liveAgentEntry } from "../live/runtime.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { BuiltinProviderConfigFileInfo } from "@zcode/shared";
@@ -13,6 +14,9 @@ export function resolveZCodeBuiltinProviderConfigFilePath(options?: {
 }): string {
   const explicitPath = (options?.env ?? process.env)["ZCODE_BUILTIN_PROVIDER_CONFIG_FILE"]?.trim();
   if (explicitPath) return explicitPath;
+  // 轻量更新带着自己的模型表；它与里面的代码一起构建，优先于安装包里的那份。
+  const live = liveAgentEntry(["provider", "deepcode-builtin.json"]);
+  if (live) return live;
   if (options?.isPackaged ?? app.isPackaged) {
     return join(
       options?.resourcesPath ?? process.resourcesPath,

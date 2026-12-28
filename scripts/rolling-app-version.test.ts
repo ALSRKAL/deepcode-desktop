@@ -25,6 +25,18 @@ describe("formatRollingAppVersion", () => {
 });
 
 describe("collectRollingAppVersion", () => {
+  it("a light update carries the version of the release it is for", () => {
+    const now = collectRollingAppVersion();
+    process.env.DEEPCODE_LIVE_BASE_REF = "HEAD";
+    try {
+      expect(collectRollingAppVersion()).toEqual(now);
+      process.env.DEEPCODE_LIVE_BASE_REF = "no-such-tag";
+      expect(() => collectRollingAppVersion()).toThrow();
+    } finally {
+      delete process.env.DEEPCODE_LIVE_BASE_REF;
+    }
+  });
+
   it("版本串 semver 合法，electron-updater 的 AppUpdater 构造可直接解析", () => {
     const { appVersion, upstreamBaseline } = collectRollingAppVersion();
     expect(appVersion).toMatch(/^\d+\.\d+\.\d+-\d{8}\.\d+$/);

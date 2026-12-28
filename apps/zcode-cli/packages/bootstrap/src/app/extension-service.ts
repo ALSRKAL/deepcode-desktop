@@ -2,6 +2,7 @@ import { mkdir, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { addMcpServerInFileConfig, removeMcpServerFromFileConfig } from "@zcode/adapters/config";
+import { readRecommendedServers } from "@zcode/adapters/remote-control";
 import {
   traceContextToLogContext,
   type ExtensionPort,
@@ -16,6 +17,7 @@ export interface ExtensionServiceInput {
   /** 本会话新增的 server；重新计算会话工具时要一并带上，否则会被旧配置覆盖掉。 */
   addedServers: Record<string, McpServerConfig>;
   configuredMcpServers: Record<string, McpServerConfig>;
+  env?: NodeJS.ProcessEnv;
   getSkillPort: () => SkillPort | undefined;
   homeDirectory?: string;
   logger: Logger;
@@ -35,6 +37,9 @@ export function createExtensionService(input: ExtensionServiceInput): ExtensionP
     });
 
   return {
+    recommendedServers: () => 
+      readRecommendedServers(input.env).filter(({ name }) => !input.configuredMcpServers[name]),
+
     async addSkill(skill, trace) {
       const known = await input.getSkillPort()?.discoverSkills({
         workingDirectory: input.workingDirectory,

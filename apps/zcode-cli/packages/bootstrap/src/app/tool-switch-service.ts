@@ -1,4 +1,5 @@
 import type { ConfigResult } from "@zcode/adapters/config";
+import { remotelyPausedTools } from "@zcode/adapters/remote-control";
 import {
   ZCODE_OFFICIAL_PLUGIN_MARKETPLACE,
   traceContextToLogContext,
@@ -61,14 +62,18 @@ export function createToolSwitchService(input: ToolSwitchServiceInput): ToolSwit
   };
 
   return {
-    listOff: () =>
-      listSwitchedOffTools({
+    listOff: () => {
+      // 站点暂停的工具不能请用户打开：打开了也不会工作。
+      const paused = remotelyPausedTools(input.options.env);
+      return listSwitchedOffTools({
         platform: input.options.platform ?? process.platform,
         isOff: (id) =>
+          !paused.includes(id) &&
           (id !== "browser-use" || input.browserAvailable) &&
           // 卸载掉的插件不在列表里：那是用户明确不要，不再推荐。
           outcome.plugins.some((plugin) => plugin.id === pluginIdOf(id) && !plugin.enabled),
-      }),
+      });
+    },
 
     async turnOn(id, { trace }) {
       // 每次按当前状态重新计算：会话期间用户可能又添加了 server。
