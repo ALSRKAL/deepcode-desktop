@@ -40,6 +40,8 @@ import {
 export interface McpConnectionOpenHost
   extends McpRegistryHost, McpTeardownHost, McpHandlerHost, McpResourceHost, McpTransportHost {
   readonly clientVersion: string;
+  /** 连接成功、工具可用；session 可能早已停止等待，靠它得知要重新取工具表。 */
+  onServerConnected(serverName: string): void;
   runInteractiveOAuthAuthorization(input: {
     config: Extract<McpServerConfig, { type: "http" | "sse" }>;
     generation: number;
@@ -146,6 +148,7 @@ export async function openServerConnection(
       tools,
       transport,
     });
+    host.onServerConnected(name);
     // A3：重连（同一 adapter 实例）后按登记表重放订阅；首次连接登记表为空，直接跳过。
     await replayResourceSubscriptions(host, name, client);
     const mcpTransportPid = getStdioTransportPid(transport);

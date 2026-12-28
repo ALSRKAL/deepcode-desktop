@@ -153,7 +153,7 @@ class NodeMcpAdapter
   readonly activeCallTraces = new Map<string, McpElicitationTrace>();
   readonly appConnectionListeners = new Map<string, Set<() => void>>();
   private credentialStore?: SharedZCodeCredentialStore;
-  /** tools/list_changed 累计次数，runtime 按此判断是否需要重注册。 */
+  /** 工具表变化（tools/list_changed 或连接成功）累计次数，runtime 按此判断是否需要重注册。 */
   private toolListRevisionCounter = 0;
 
   constructor(options: CreateMcpAdapterOptions) {
@@ -202,6 +202,10 @@ class NodeMcpAdapter
 
   toolListRevision(): number {
     return this.toolListRevisionCounter;
+  }
+
+  onServerConnected(): void {
+    this.toolListRevisionCounter += 1;
   }
 
   onToolListChanged(serverName: string): void {

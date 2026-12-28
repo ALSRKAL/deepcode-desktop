@@ -360,8 +360,9 @@ export interface McpPort {
   status(): Promise<Record<string, McpServerStatus>>;
   listTools(): Promise<McpToolDescriptor[]>;
   /**
-   * 自端口创建以来收到 `notifications/tools/list_changed` 的累计次数。
-   * runtime 在回合开始前比较该值，变了才重新 listTools 并重注册；未实现表示端口不会主动变化。
+   * 自端口创建以来工具表变化的累计次数：收到 `notifications/tools/list_changed`，或 server 连接成功。
+   * 后者让 session 停止等待之后才连上的 server（慢机器上很常见）仍能被发现。
+   * runtime 在每次模型请求前比较该值，变了才重新 listTools 并重注册；未实现表示端口不会主动变化。
    */
   toolListRevision?(): number;
   callTool(request: McpCallToolRequest, options?: McpCallToolOptions): Promise<McpToolCallResult>;

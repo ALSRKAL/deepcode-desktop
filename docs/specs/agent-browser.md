@@ -76,3 +76,9 @@ page. `consoleMessages` returns them.
 - The guidance on when to use the browser is part of the first request. The system prompt is fixed before the browser
   server has connected, so the prompt goes by configuration until the tool list is known.
 - The preload that shows page dialogs runs inside the web page, so it is bundled without `keepNames`.
+- A navigation timeout only means the page is still loading, which is normal on a slow computer. The tool keeps waiting
+  for the real address instead of reporting a failure, and takes a screenshot again when the first frame was not ready.
+- Running or showing the project is not a request to change it. The agent reports problems it notices and offers a fix.
+- A conversation waits about 15 seconds for its tool servers. On a slow computer the browser can be ready later than that,
+  so a server that connects late is offered to the model from its next request on, instead of being missing for the whole
+  conversation.

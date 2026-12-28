@@ -20,6 +20,7 @@ import type { NodeReplBrowserRuntimeBridge } from "./runtime-bridge.js";
 const TEXT_WAIT_MS = 10_000;
 const ACTION_TIMEOUT_MS = 10_000;
 const DIALOG_POLL_MS = 300;
+const SLOW_LOAD_WAIT_MS = 15_000;
 const VIEWPORTS = {
   mobile: { width: 390, height: 844 },
   tablet: { width: 820, height: 1180 },
@@ -122,7 +123,12 @@ export async function runBrowserToolAction(
       return await describe(tabs, "The text is on the page.");
     }
     case "screenshot": {
-      const image = await tab.screenshot({ fullPage: input.full_page === true });
+      const options = { fullPage: input.full_page === true };
+      const image = await tab.screenshot(options).catch((error: unknown) => {
+        // 机器繁忙时第一帧可能来不及绘制；画面稍后就绪，再拍一次即可。
+        if (!isTimeout(error)) throw error;
+        return tab.screenshot(options);
+      });
       return { ...(await describe(tabs, "Took a screenshot. The user sees it too.")), image };
     }
     case "resize": {
@@ -136,7 +142,7 @@ export async function runBrowserToolAction(
     }
     case "back":
     case "reload":
-      await (input.action === "back" ? tab.back() : tab.reload());
+      await allowSlowLoad(tab, input.action === "back" ? tab.back() : tab.reload());
       await settle(tab);
       await waitForContent(tab);
       return await describe(tabs, input.action === "back" ? "Went back." : "Reloaded.");
@@ -171,7 +177,7 @@ async function openPage(tabs: BrowserTabs, url: string): Promise<void> {
   for (let attempt = 0; ; attempt += 1) {
     let failure: unknown;
     try {
-      await tab.goto(url);
+      await allowSlowLoad(tab, tab.goto(url));
       await settle(tab);
       // 页面一加载就弹窗时脚本被挂起；弹窗本身说明页面已经打开。
       if (await tab.getDialog().catch(() => null)) return;
@@ -190,6 +196,28 @@ async function openPage(tabs: BrowserTabs, url: string): Promise<void> {
     await tab.close().catch(() => undefined);
     tab = await tabs.new();
   }
+}
+
+/**
+ * 导航超时只表示页面还没加载完，浏览器仍在继续加载（慢机器、大图片、首次编译的开发服务器）。
+ * 直接报错会让模型以为打不开，因此再等它显示出真实地址；仍是空白页时由调用方处理。
+ */
+async function allowSlowLoad(tab: Tab, load: Promise<unknown>): Promise<void> {
+  try {
+    await load;
+  } catch (error) {
+    if (!isTimeout(error)) throw error;
+    const deadline = Date.now() + SLOW_LOAD_WAIT_MS;
+    while (Date.now() < deadline) {
+      const url = (await tab.getState().catch(() => undefined))?.url;
+      if (url && url !== "about:blank") return;
+      await delay(DIALOG_POLL_MS);
+    }
+  }
+}
+
+function isTimeout(error: unknown): boolean {
+  return /timed out/iu.test(error instanceof Error ? error.message : String(error));
 }
 
 /** 页面本身被中断；连接被拒、域名不存在等真实网络错误不在此列，应原样告诉模型。 */

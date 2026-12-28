@@ -104,7 +104,7 @@ export async function runRegularTurnLoop(
 
     const finishMcp = beginLocalTurnPreparation(state.turnTraceContext, "mcp");
     await this.initializeMcp(state.turnTraceContext);
-    // tools/list_changed 只在回合开始前生效。
+    // 工具表变化（含启动较慢、刚连上的 server）从下一次模型请求起生效。
     await this.refreshMcpToolsIfChanged(state.turnTraceContext);
     finishMcp();
     throwIfTurnAborted(state.turnAbortSignal);

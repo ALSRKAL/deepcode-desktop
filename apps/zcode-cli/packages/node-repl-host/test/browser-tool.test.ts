@@ -136,7 +136,7 @@ describe("opening addresses", () => {
 describe("opening a page that breaks while loading", () => {
   const url = "http://localhost:3000/";
   /** 只模拟 open 用到的命令；`loads` 决定每次导航的结局。 */
-  function browser(loads: Array<"ok" | "blank" | "cancelled" | "refused">) {
+  function browser(loads: Array<"ok" | "blank" | "cancelled" | "refused" | "slow">, shots: Array<"ok" | "slow"> = []) {
     const calls: string[] = [];
     const tabs = new Map<string, string>();
     const summary = (tabId: string) => ({
@@ -167,22 +167,29 @@ describe("opening a page that breaks while loading", () => {
         if (method === "navigate") {
           calls.push("navigate");
           const result = loads.shift() ?? "ok";
-          if (result === "ok") tabs.set(tabId, url);
+          if (result === "ok" || result === "slow") tabs.set(tabId, url);
           if (result === "ok" || result === "blank") return done;
           const message =
             result === "cancelled"
               ? "browser request cancelled"
-              : "ERR_CONNECTION_REFUSED (-102) loading";
+              : result === "slow"
+                ? "Navigation timed out after 10000ms"
+                : "ERR_CONNECTION_REFUSED (-102) loading";
           return { ok: false, elapsedMs: 1, error: { code: "execution_error", message } };
         }
         if (method === "getState") {
           return { ...done, state: { url: tabs.get(tabId), title: "", loading: false } };
         }
+        if (method === "screenshot") {
+          if (shots.shift() === "ok") return { ...done, image: { base64: "iVBORw0KGgo=", mimeType: "image/png" } };
+          const message = "browser screenshot surface preparation timed out after 3000ms";
+          return { ok: false, elapsedMs: 1, error: { code: "execution_error", message } };
+        }
         if (method === "getDialog") return { ...done, dialog: null };
         return { ok: false, elapsedMs: 1, error: { code: "execution_error", message: method } };
       },
     };
-    return { bridge: bridge as unknown as Parameters<typeof runBrowserToolAction>[1], calls };
+    return { bridge: bridge as unknown as Parameters<typeof runBrowserToolAction>[1], calls, shots };
   }
   const open = (bridge: Parameters<typeof runBrowserToolAction>[1]) =>
     runBrowserToolAction({ action: "open", title: "open", url }, bridge);
@@ -195,6 +202,20 @@ describe("opening a page that breaks while loading", () => {
       assert.deepEqual(calls, ["newTab", "navigate", "close", "newTab", "navigate"]);
     });
   }
+
+  it("waits for a slow page instead of reporting a failure", async () => {
+    const { bridge, calls } = browser(["slow"]);
+    assert.match((await open(bridge)).text, /^Opened the page\.\nAddress: http:/u);
+    assert.deepEqual(calls, ["newTab", "navigate"]);
+  });
+
+  it("takes the picture again when the first frame was not ready", async () => {
+    const { bridge, shots } = browser(["ok"], ["slow", "ok"]);
+    await open(bridge);
+    const result = await runBrowserToolAction({ action: "screenshot", title: "look" }, bridge);
+    assert.ok(result.image);
+    assert.equal(shots.length, 0);
+  });
 
   it("never reports a blank page as opened", async () => {
     const { bridge } = browser(["blank", "blank"]);

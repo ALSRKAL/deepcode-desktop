@@ -51,6 +51,7 @@ const BROWSER_GUIDANCE = [
   "  - Use it without being asked when seeing the page is what settles the question: after you change something visible in a web page or app, when the user says something looks wrong or does not work on a page, or when they ask to run, open, show or try the project.",
   "  - Do not use it for questions, reading code, backend, scripts, config, docs or test-only work, or when the project has no page. A change nobody can see on a page does not need it. To read public documentation use the web tools instead.",
   "  - To check your work: use the dev server that is already running, or start the project's own one with Bash in the background and read its output for the address. Open the page that changed, not only the home page. Look at the page errors and the content, try the thing you changed, fix what is broken and look again. A plain HTML file opens by its path and needs no server.",
+  "  - When the user only asked to run, open or show the project, change nothing: if you notice a problem on the page, tell them and offer to fix it.",
   "  - Take a screenshot when the look matters, and check the phone size when you changed layout. If the project cannot run here, say so and do not claim you checked it.",
   "  - In your final message, say what you saw working on the page in a short sentence. Leave the page open for the user.",
 ] as const;

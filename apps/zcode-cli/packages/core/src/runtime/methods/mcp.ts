@@ -50,6 +50,11 @@ export function startMcpStartup(
     return undefined;
   }
 
+  // 必须在连接之前取值。session 只等 15 秒，慢机器上 node_repl（浏览器工具）可能更晚才连上；
+  // 过去在注册工具之后才取值，会把"快照之后、注册之前"连上的 server 当成已处理，
+  // 整个会话从此都没有它的工具。多取一次工具表的代价很小，签名不变时不会重注册。
+  this.mcpToolListRevision = this.mcpPort.toolListRevision?.();
+
   const servers = this.config.mcp?.servers ?? {};
   if (Object.keys(servers).length === 0) {
     const startup = Promise.all([this.mcpPort.status(), this.mcpPort.listTools()])
@@ -152,7 +157,6 @@ export async function initializeMcp(
     // A7：记住注册集合与签名，回合边界 refreshMcpToolsIfChanged 据此判断是否重注册。
     this.registeredMcpToolNames = registered;
     this.mcpToolsSignature = mcpToolsSignature(snapshot.tools);
-    this.mcpToolListRevision = mcpPort.toolListRevision?.();
     this.logger?.info("MCP tools registered", {
       ...traceContextToLogContext(traceContext),
       event: "mcp.tools.registered",
@@ -196,9 +200,9 @@ function mcpToolsSignature(descriptors: readonly McpToolDescriptor[]): string {
 }
 
 /**
- * 回合开始前刷新 MCP 工具表。只有端口报告 tools/list_changed 计数变化时才重新 listTools
- * （adapter 对收到通知的 server 重拉），再比较工具签名，变了就注销旧的、注册新的并失效工具缓存。
- * 不实现 toolListRevision 的端口（mock / 静态 server）永远不刷新；回合内也不刷新（已拍板）。
+ * 每次模型请求前刷新 MCP 工具表。只有端口报告工具表变化（tools/list_changed 或 server 刚连上）时才
+ * 重新 listTools，再比较工具签名，变了就注销旧的、注册新的并失效工具缓存。
+ * 不实现 toolListRevision 的端口（mock / 静态 server）永远不刷新。
  */
 export async function refreshMcpToolsIfChanged(
   this: AgentRuntimeInternal,

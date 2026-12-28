@@ -28,7 +28,9 @@ const knowsBrowser = (value: Runtime) =>
 test("the first request already says when to use the browser", () => {
   const names = resolveGuidanceToolNames(runtime(), undefined);
   assert.deepEqual(names, ["Bash", BROWSER_TOOL_NAME]);
-  assert.match(buildSessionGuidanceSection(names)?.content ?? "", /Use it without being asked/u);
+  const guidance = buildSessionGuidanceSection(names)?.content ?? "";
+  assert.match(guidance, /Use it without being asked/u);
+  assert.match(guidance, /only asked to run, open or show the project, change nothing/u);
 });
 
 test("the browser is not mentioned when it cannot be there", () => {
