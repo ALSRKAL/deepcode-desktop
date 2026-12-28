@@ -10,6 +10,7 @@ import {
 import type { HookRunner, SessionId, ToolExecutor, TraceContext } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import type { AgentRuntimeDeps } from "../types.js";
+import { registerTurnOnTool } from "../methods/tool-switch.js";
 import { resolveRuntimeEmbeddedSearchEnabled } from "../methods/embedded-search-branch.js";
 import { getSessionShellSelectionFromConfig } from "../methods/session-shell-environment.js";
 import { createRuntimeSessionModePort } from "../session-mode-port.js";
@@ -37,6 +38,7 @@ export function initializeRuntimeTooling(
   sessionId: SessionId,
 ): { executor: ToolExecutor; hookRunner?: HookRunner } {
   registerRuntimeBuiltInTools(runtime, deps);
+  registerTurnOnTool(runtime, deps.toolSwitchPort);
   const hookRunner = createRuntimeHookRunner(runtime, deps, sessionId);
   return {
     executor: deps.toolExecutor ?? createRuntimeToolExecutor(runtime, deps, hookRunner),

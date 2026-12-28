@@ -14,6 +14,7 @@ import { getWorkflowConcurrencyGovernor } from "./workflow-concurrency-governor.
 import { createDynamicWorkflowSnippetService } from "./dynamic-workflow-snippet-service.js";
 import { createModelCatalogPort } from "./model-catalog-port.js";
 import { collectDisabledPaths } from "../skill-command-overrides.js";
+import { createToolSwitchService, withToolSwitchAnswers } from "./tool-switch-service.js";
 import { completeAppStartup, markRuntimeConstructed } from "./startup-marks.js";
 
 interface AppAgentRuntimeInput {
@@ -21,7 +22,9 @@ interface AppAgentRuntimeInput {
   artifactStore: AppDependencies["artifactStore"];
   browserControlPort: AppDependencies["browserControlPort"];
   bundledSkillRoots: AppDependencies["bundledSkillRoots"];
+  cliStorageRoot: AppDependencies["cliStorageRoot"];
   configResult: AppDependencies["configResult"];
+  configuredMcpServers: AppDependencies["configuredMcpServers"];
   executionPort: AppDependencies["executionPort"];
   fileSystemPort: AppDependencies["fileSystemPort"];
   httpClientPort: AppDependencies["httpClientPort"];
@@ -31,6 +34,7 @@ interface AppAgentRuntimeInput {
   pdfDocumentPort: AppDependencies["pdfDocumentPort"];
   permissionService: AppDependencies["permissionService"];
   pluginOutcome: AppDependencies["pluginOutcome"];
+  resolveSessionTools: AppDependencies["resolveSessionTools"];
   runtimeConfig: AppDependencies["runtimeConfig"];
   sessionId: AppDependencies["sessionId"];
   sessionMailboxPort: AppDependencies["sessionMailboxPort"];
@@ -42,6 +46,7 @@ interface AppAgentRuntimeInput {
   dynamicWorkflowRunPort: ReturnType<typeof createDynamicWorkflowRunService> | undefined;
   dynamicWorkflowSnippetPort: ReturnType<typeof createDynamicWorkflowSnippetService>;
   modelCatalogPort: ReturnType<typeof createModelCatalogPort>;
+  getRuntime: () => AgentRuntime;
   modelFactory: RuntimeModelFactory;
   options: ZCodeAppOptions;
   scriptWorkflowFacade: ReturnType<typeof createScriptWorkflowBridge>;
@@ -78,6 +83,44 @@ export function createAppAgentRuntime(input: AppAgentRuntimeInput): AgentRuntime
   const traceContext = input.traceContext;
   const workflowConcurrencyGovernor = input.workflowConcurrencyGovernor;
   const workspaceHookRuntimeSecurity = input.workspaceHookRuntimeSecurity;
+  const remoteWorkspace = isRemoteWorkspaceIdentity(runtimeConfig.memory?.workspaceIdentity ?? "");
+  const skillRoots = [...pluginOutcome.skillRoots, ...bundledSkillRoots];
+  const skillPort =
+    configResult.config.features.skill && configResult.config.skills.enabled
+      ? (options.skillPort ??
+        createNodeSkillAdapter({
+          additionalDirectories: options.additionalDirectories,
+          extraRoots: configResult.config.skills.roots,
+          extraResolvedRoots: skillRoots,
+          disabledPaths: [
+            ...collectDisabledPaths(configResult.config.skillOverrides),
+            // 动态工作流关闭时不提供 dynamic-workflows 技能：
+            // 十个工具都不在场，再让模型读到「怎么写工作流脚本」只会诱导它去调不存在的工具。
+            ...(runtimeConfig.dynamicWorkflowEnabled === false
+              ? collectDynamicWorkflowDisabledSkillPaths(bundledSkillRoots)
+              : []),
+          ],
+        }))
+      : undefined;
+  // 远程工作区的开关属于另一台电脑；没有审批通道时没有人能回答，都不提供“打开工具”。
+  const toolSwitchPort =
+    options.permissionBroker && mcpPort && runtimeConfig.mcp?.enabled !== false && !remoteWorkspace
+      ? createToolSwitchService({
+          browserAvailable:
+            browserControlPort !== undefined && options.nodeReplBrowserBroker !== undefined,
+          cliStorageRoot: input.cliStorageRoot,
+          configResult,
+          configuredMcpServers: input.configuredMcpServers,
+          getRuntime: input.getRuntime,
+          getSkillPort: () => skillPort,
+          logger,
+          options,
+          pluginOutcome,
+          resolveSessionTools: input.resolveSessionTools,
+          skillRoots,
+          workingDirectory,
+        })
+      : undefined;
   const runtime = new AgentRuntime(sessionId, runtimeConfig, {
     // 主代理的模型请求过治理器的 observer：立即放行，但让治理器看见它的 429 / 成功。
     modelRequestAdmission: workflowConcurrencyGovernor.observer(),
@@ -96,36 +139,20 @@ export function createAppAgentRuntime(input: AppAgentRuntimeInput): AgentRuntime
     artifactStore,
     contextSourcePort:
       options.contextSourcePort ?? createNodeContextSourceAdapter({ env: options.env }),
-    skillPort:
-      configResult.config.features.skill && configResult.config.skills.enabled
-        ? (options.skillPort ??
-          createNodeSkillAdapter({
-            additionalDirectories: options.additionalDirectories,
-            extraRoots: configResult.config.skills.roots,
-            extraResolvedRoots: [...pluginOutcome.skillRoots, ...bundledSkillRoots],
-            disabledPaths: [
-              ...collectDisabledPaths(configResult.config.skillOverrides),
-              // 动态工作流关闭时不提供 dynamic-workflows 技能：
-              // 十个工具都不在场，再让模型读到「怎么写工作流脚本」只会诱导它去调不存在的工具。
-              ...(runtimeConfig.dynamicWorkflowEnabled === false
-                ? collectDynamicWorkflowDisabledSkillPaths(bundledSkillRoots)
-                : []),
-            ],
-          }))
-        : undefined,
+    skillPort,
     mcpPort,
     eventSink: options.eventSink,
     modelFactory,
     resolveEffectiveModelSelection: options.resolveEffectiveModelSelection,
-    isRemoteWorkspace: () =>
-      isRemoteWorkspaceIdentity(runtimeConfig.memory?.workspaceIdentity ?? ""),
-    permissionBroker: options.permissionBroker,
+    isRemoteWorkspace: () => remoteWorkspace,
+    permissionBroker: options.permissionBroker && withToolSwitchAnswers(options.permissionBroker),
     permissionService,
     workflowPort: scriptWorkflowFacade.workflowPort,
     dynamicWorkflowRunPort,
     dynamicWorkflowSnippetPort,
     modelCatalogPort,
     automationPort: options.automationPort,
+    toolSwitchPort,
     appVersion,
     traceContext,
   });

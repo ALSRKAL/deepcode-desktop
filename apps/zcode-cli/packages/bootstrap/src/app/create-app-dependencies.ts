@@ -1,5 +1,5 @@
 import type { ConfigResult } from "@zcode/adapters/config";
-import type { Logger, LoggerFactory } from "@zcode/contracts";
+import type { Logger, LoggerFactory, PluginLoadOutcome } from "@zcode/contracts";
 import type { NodeReplBrowserBroker } from "./node-repl-browser-broker.js";
 import { createAppAdapterPorts } from "./create-app-adapters.js";
 import {
@@ -69,6 +69,11 @@ export interface AppDependencies {
   pluginReferenceCatalog: import("@zcode/contracts").PluginReferenceCatalog;
   pluginRuntimeFeatures: ReturnType<typeof resolvePluginRuntimeFeatures>;
   projectID: import("@zcode/contracts").ProjectId;
+  resolveSessionTools: (outcome: PluginLoadOutcome) => {
+    configuredMcpServers: Record<string, import("@zcode/contracts").McpServerConfig>;
+    mcp: import("@zcode/core").AgentRuntimeConfig["mcp"];
+    runtimeFeatures: import("@zcode/core").AgentRuntimeConfig["runtimeFeatures"];
+  };
   runtimeConfig: import("@zcode/core").AgentRuntimeConfig;
   runtimeSlot: RuntimeSlot;
   sessionId: import("@zcode/contracts").SessionId;
@@ -160,10 +165,6 @@ export async function resolveAppDependencies(
     modelSelectionOverrides: zcodeSubagentProfileOutcome.pluginAgentModelSelectionOverrides,
   }).profiles;
   const pluginRuntimeFeatures = resolvePluginRuntimeFeatures(pluginOutcome);
-  const builtInMcpServers = resolveBuiltInNodeReplMcpServers({
-    pluginOutcome,
-    workingDirectory,
-  });
   // 用户目录已在 loader 前完成原地迁移；不能给项目/插件旧身份加内存兼容旁路。
   const subagentProfiles = [...zcodeSubagentProfiles, ...pluginSubagentProfiles];
   const ownsSessionStore = options.sessionStore === undefined;
@@ -174,16 +175,19 @@ export async function resolveAppDependencies(
   const persistedMode = options.runtimeConfig?.mode
     ? undefined
     : readProjectPermissionMode(localSettingStore, projectID);
-  let { configuredMcpServers, runtimeConfig, untrustedProjectMcpServers } = resolveAppRuntimeConfig(
-    {
+  const resolveConfigForPlugins = (outcome: typeof pluginOutcome) =>
+    resolveAppRuntimeConfig({
       cliStorageRoot,
       configResult,
       options,
       persistedMode,
-      pluginHooks: pluginOutcome.hooks,
-      pluginMcpServers: pluginOutcome.mcpServers,
-      builtInMcpServers,
-      pluginRuntimeFeatures,
+      pluginHooks: outcome.hooks,
+      pluginMcpServers: outcome.mcpServers,
+      builtInMcpServers: resolveBuiltInNodeReplMcpServers({
+        pluginOutcome: outcome,
+        workingDirectory,
+      }),
+      pluginRuntimeFeatures: resolvePluginRuntimeFeatures(outcome),
       builtInSubagentModelSelectionOverrides:
         zcodeSubagentProfileOutcome.builtInModelSelectionOverrides,
       subagentOutputRootDir: join(cliStorageRoot, "agents"),
@@ -191,8 +195,9 @@ export async function resolveAppDependencies(
       storageRoot,
       workingDirectory,
       workspaceIdentity: options.runtimeConfig?.memory?.workspaceIdentity,
-    },
-  );
+    });
+  let { configuredMcpServers, runtimeConfig, untrustedProjectMcpServers } =
+    resolveConfigForPlugins(pluginOutcome);
   const browserControlPort = options.browserControlPort;
   if (
     browserControlPort &&
@@ -212,6 +217,22 @@ export async function resolveAppDependencies(
       servers: injectNodeReplBrowserBroker(runtimeConfig.mcp.servers ?? {}, nodeReplBrowserBroker),
     };
   }
+  /** 会话中途打开工具时按同一套规则重算 MCP 配置，不能另写一份会漂移的拼装。 */
+  const resolveSessionTools: AppDependencies["resolveSessionTools"] = (outcome) => {
+    const next = resolveConfigForPlugins(outcome);
+    const broker = options.nodeReplBrowserBroker ?? nodeReplBrowserBroker;
+    const features = next.runtimeConfig.runtimeFeatures;
+    const inject = (servers: typeof configuredMcpServers) =>
+      features?.browserUse === true ? injectNodeReplBrowserBroker(servers, broker) : servers;
+    return {
+      configuredMcpServers: inject(next.configuredMcpServers),
+      mcp: next.runtimeConfig.mcp && {
+        ...next.runtimeConfig.mcp,
+        servers: inject(next.runtimeConfig.mcp.servers ?? {}),
+      },
+      runtimeFeatures: features,
+    };
+  };
   startupTimer.mark("ZCode runtime configuration resolved", {
     context: runtimeConfigLogContext(runtimeConfig, workingDirectory),
     event: "bootstrap.app.startup.runtime_config.completed",
@@ -347,6 +368,7 @@ export async function resolveAppDependencies(
     pluginReferenceCatalog,
     pluginRuntimeFeatures,
     projectID,
+    resolveSessionTools,
     runtimeConfig,
     runtimeSlot,
     sessionId,

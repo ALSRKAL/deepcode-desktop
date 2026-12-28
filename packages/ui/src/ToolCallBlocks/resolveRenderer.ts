@@ -51,6 +51,8 @@ import { SwitchModeToolCallBlock } from "@/ToolCallBlocks/renderers/switch-mode.
 import { TaskOutputToolCallBlock } from "@/ToolCallBlocks/renderers/task-output.js";
 import { TaskStopToolCallBlock } from "@/ToolCallBlocks/renderers/task-stop.js";
 import { TodoToolCallBlock } from "@/ToolCallBlocks/renderers/todo.js";
+import { isTurnOnToolCall } from "@/lib/turnOnTool.js";
+import { TurnOnToolCallBlock } from "@/ToolCallBlocks/renderers/turn-on-tool.js";
 import { AskQuestionToolCallBlock } from "@/ToolCallBlocks/renderers/ask-question.js";
 import { resolveToolCallIdentity } from "@/lib/toolIdentity.js";
 import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/shared.js";
@@ -80,6 +82,10 @@ export function resolveToolCallRenderer(context: ToolCallBlockRenderContext) {
   }
   if (isListSavedWorkflowsToolCall(context.toolCallNode.toolCall)) {
     return ListSavedWorkflowsToolCallBlock;
+  }
+
+  if (isTurnOnToolCall(context.toolCallNode.toolCall)) {
+    return TurnOnToolCallBlock;
   }
 
   // 观察类工作流三工具同款按名分流、同样排在 family 之前：它们不在已知工具表里（identity

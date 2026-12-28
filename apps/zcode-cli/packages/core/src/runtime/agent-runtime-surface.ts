@@ -417,4 +417,9 @@ export interface AgentRuntimeSurface {
     source: import("./methods/dynamic-workflow-activation.js").DynamicWorkflowActivationSource;
     traceContext?: TraceContext;
   }): Promise<boolean>;
+  /** 用户在会话中打开内置工具后，把新的工具配置接入本会话。 */
+  applySessionTools(
+    update: import("./methods/tool-switch.js").SessionToolUpdate,
+    traceContext: TraceContext,
+  ): Promise<{ connected: boolean; toolNames: string[] }>;
 }

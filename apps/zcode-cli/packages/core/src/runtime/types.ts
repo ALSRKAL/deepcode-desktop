@@ -69,6 +69,7 @@ import type {
   BrowserControlPort,
   ExecutionShellSelection,
   AutomationPort,
+  ToolSwitchPort,
   FileSystemPort,
   HttpClientPort,
   ImageProcessorPort,
@@ -371,6 +372,8 @@ export interface AgentRuntimeDeps {
   runtimeTaskRegistry?: RuntimeTaskRegistry;
   artifactStore?: ToolArtifactStorePort;
   automationPort?: AutomationPort;
+  /** 存在时，主会话可以请用户打开一个被关闭的内置工具；不传给子 runtime。 */
+  toolSwitchPort?: ToolSwitchPort;
   contextSourcePort?: ContextSourcePort;
   eventSink?: SessionEventSink;
   logger?: Logger;

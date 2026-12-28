@@ -49,6 +49,8 @@ import { resolveToolCallIdentity } from "@/lib/toolIdentity.js";
 import { InteractionRequestOriginBadge } from "@/InteractionRequestOriginBadge.js";
 import { WorkflowPermissionBlock } from "@/WorkflowPermissionBlock.js";
 import { SaveWorkflowPermissionBlock } from "@/SaveWorkflowPermissionBlock.js";
+import { TurnOnToolPermissionBlock } from "@/TurnOnToolPermissionBlock.js";
+import { readTurnOnToolRequest } from "@/lib/turnOnTool.js";
 import { isSaveWorkflowToolCall } from "@/lib/workflowToolNames.js";
 import { useZCodeStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
@@ -557,6 +559,7 @@ export function PermissionDialog({
       }),
     [request.options, toolCall],
   );
+  const turnOnTool = useMemo(() => readTurnOnToolRequest(toolCall), [toolCall]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [feedback, setFeedback] = useState("");
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -770,6 +773,7 @@ export function PermissionDialog({
             !shouldUseWorkflowBlock &&
             !shouldUseSaveWorkflowBlock &&
             !browserPermission &&
+            !turnOnTool &&
             displayReason ? (
               <p className="text-ui-base leading-5 text-foreground">{displayReason}</p>
             ) : null}
@@ -789,6 +793,8 @@ export function PermissionDialog({
             ) : shouldUseSaveWorkflowBlock ? (
               // 同上：保存 gate 的问句（保存 / 覆盖两句）由块自己给出，不复用协议 reason。
               <SaveWorkflowPermissionBlock request={request} />
+            ) : turnOnTool ? (
+              <TurnOnToolPermissionBlock request={turnOnTool} />
             ) : browserPermission ? (
               <BrowserPermissionBlock presentation={browserPermission} toolId={toolCall.toolId} />
             ) : (
@@ -831,27 +837,36 @@ export function PermissionDialog({
                 const preferOptionName = shouldPreferPermissionOptionName(option);
                 const browserSite = readBrowserPermissionSite(option);
                 const computerApp = readComputerPermissionApp(option);
-                const label = browserSite
-                  ? intl.formatMessage(
-                      { id: "chat.permission.browser.allowOnSite" },
-                      { site: `\u2068${browserSite}\u2069` },
-                    )
-                  : computerApp
+                const turnOnOption = turnOnTool
+                  ? option === denyOption
+                    ? "chat.turnOnTool.notNow"
+                    : "chat.turnOnTool.allow"
+                  : null;
+                const label = turnOnOption
+                  ? intl.formatMessage({ id: turnOnOption })
+                  : browserSite
                     ? intl.formatMessage(
-                        { id: "chat.permission.computer.allowApp" },
-                        { app: `\u2068${computerApp}\u2069` },
+                        { id: "chat.permission.browser.allowOnSite" },
+                        { site: `\u2068${browserSite}\u2069` },
                       )
-                    : ((labelMessageId === "chat.permission.allowCommand"
-                        ? fallbackLabel
-                        : knownNameLabel) ??
-                      (preferOptionName ? option.name : (fallbackLabel ?? option.name)));
-                const description = browserSite
-                  ? intl.formatMessage({ id: "chat.permission.browser.allowOnSite.description" })
-                  : computerApp
-                    ? intl.formatMessage({ id: "chat.permission.computer.allowApp.description" })
-                    : (preferOptionName && !knownNameLabel) || !descriptionMessageId
-                      ? null
-                      : intl.formatMessage({ id: descriptionMessageId });
+                    : computerApp
+                      ? intl.formatMessage(
+                          { id: "chat.permission.computer.allowApp" },
+                          { app: `\u2068${computerApp}\u2069` },
+                        )
+                      : ((labelMessageId === "chat.permission.allowCommand"
+                          ? fallbackLabel
+                          : knownNameLabel) ??
+                        (preferOptionName ? option.name : (fallbackLabel ?? option.name)));
+                const description = turnOnOption
+                  ? intl.formatMessage({ id: `${turnOnOption}.description` })
+                  : browserSite
+                    ? intl.formatMessage({ id: "chat.permission.browser.allowOnSite.description" })
+                    : computerApp
+                      ? intl.formatMessage({ id: "chat.permission.computer.allowApp.description" })
+                      : (preferOptionName && !knownNameLabel) || !descriptionMessageId
+                        ? null
+                        : intl.formatMessage({ id: descriptionMessageId });
                 const ruleScopes =
                   getPermissionOptionDisplayKind(option.kind) === "allowAlways"
                     ? readPermissionRuleScopes(option)
