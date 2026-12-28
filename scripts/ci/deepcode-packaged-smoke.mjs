@@ -13,6 +13,8 @@
  *  4. Checks the DeepCode account bridge (main ↔ preload ↔ renderer): signed out,
  *     no key exposed, sign-in entry rendered.
  *  5. Fails if the app tried to contact any upstream (Z.ai/BigModel) host.
+ *  5b. Starts it once more with a scripted local model: a skill and a tool server saved in the
+ *     Settings folder, the shipped tool servers and the shell must all work for the agent.
  *  6. Saves screenshots + a JSON report to the evidence dir (uploaded artifact).
  *
  *   node scripts/ci/deepcode-packaged-smoke.mjs [--dist packages/desktop/dist] [--evidence <dir>]
@@ -23,9 +25,14 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { prepareAgentCheck, runAgentCheck } from "../lib/packaged-agent-check.mjs";
 import { walkWelcomeFlow } from "../lib/welcome-flow.mjs";
 import { startFailClosedProxy } from "../lib/zcode-cli-rust-desktop-network.mjs";
-import { closeDesktopApp, launchDesktopApp, waitForDatabaseReady } from "../lib/zcode-cli-rust-desktop-app.mjs";
+import {
+  closeDesktopApp,
+  launchDesktopApp,
+  waitForDatabaseReady,
+} from "../lib/zcode-cli-rust-desktop-app.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -57,7 +64,9 @@ async function findExecutable() {
       if (existsSync(exe)) return exe;
     }
   }
-  throw new Error(`no packaged ${PRODUCT} executable under ${distDir} (entries: ${entries.join(", ")})`);
+  throw new Error(
+    `no packaged ${PRODUCT} executable under ${distDir} (entries: ${entries.join(", ")})`,
+  );
 }
 
 function isolatedEnv(root) {
@@ -71,8 +80,23 @@ function isolatedEnv(root) {
     xdgCache: join(root, "xdg-cache"),
     artifacts: join(root, "artifacts"),
   };
-  const keep = ["PATH", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "DISPLAY", "XAUTHORITY", "LANG", "ComSpec", "PATHEXT"];
-  const env = Object.fromEntries(keep.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+  const keep = [
+    "PATH",
+    "SystemRoot",
+    "SYSTEMROOT",
+    "WINDIR",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "DISPLAY",
+    "XAUTHORITY",
+    "LANG",
+    "ComSpec",
+    "PATHEXT",
+  ];
+  const env = Object.fromEntries(
+    keep.filter((k) => process.env[k]).map((k) => [k, process.env[k]]),
+  );
   Object.assign(env, {
     HOME: dirs.home,
     USERPROFILE: dirs.home,
@@ -98,7 +122,13 @@ async function main() {
   const { env, dirs } = isolatedEnv(root);
   await Promise.all(Object.values(dirs).map((d) => mkdir(d, { recursive: true })));
 
-  const report = { platform: `${process.platform}-${process.arch}`, executable, checks: {}, network: {}, errors: [] };
+  const report = {
+    platform: `${process.platform}-${process.arch}`,
+    executable,
+    checks: {},
+    network: {},
+    errors: [],
+  };
   const fail = (name, detail) => {
     report.checks[name] = { ok: false, detail };
   };
@@ -126,9 +156,12 @@ async function main() {
     try {
       const { setupShown, text } = await walkWelcomeFlow(handle.page, {
         shot: (name) =>
-          handle.page.screenshot({ path: join(evidenceDir, `${report.platform}-${name}.png`) }).catch(() => {}),
+          handle.page
+            .screenshot({ path: join(evidenceDir, `${report.platform}-${name}.png`) })
+            .catch(() => {}),
       });
-      if (setupShown && text.includes("DeepCode Flow") && text.includes("13.1")) pass("welcome.firstOpen", "hello, setup and model pages shown");
+      if (setupShown && text.includes("DeepCode Plus") && text.includes("13.1"))
+        pass("welcome.firstOpen", "hello, setup and model pages shown");
       else fail("welcome.firstOpen", { setupShown, text });
     } catch (error) {
       fail("welcome.firstOpen", String(error?.message ?? error));
@@ -142,34 +175,49 @@ async function main() {
     }
 
     const appName = await handle.app.evaluate(({ app }) => app.getName()).catch(() => null);
-    if (appName === PRODUCT || (appName ?? "").startsWith(PRODUCT)) pass("identity.appName", appName);
+    if (appName === PRODUCT || (appName ?? "").startsWith(PRODUCT))
+      pass("identity.appName", appName);
     else fail("identity.appName", appName);
 
-    const dir = await handle.page.evaluate(() => document.documentElement.dir || getComputedStyle(document.body).direction);
+    const dir = await handle.page.evaluate(
+      () => document.documentElement.dir || getComputedStyle(document.body).direction,
+    );
     if (dir === "rtl") pass("identity.arabicUi", "dir=rtl");
     else warn("identity.arabicUi", `dir=${dir} (system locale decides on first run)`);
 
     const auth = await handle.page
       .evaluate(() => window.zcode?.deepcode?.getAuthState?.() ?? null)
       .catch((e) => ({ error: String(e) }));
-    if (auth && auth.signedIn === false && !JSON.stringify(auth).includes("sk-dc-")) pass("account.bridge", auth);
+    if (auth && auth.signedIn === false && !JSON.stringify(auth).includes("sk-dc-"))
+      pass("account.bridge", auth);
     else fail("account.bridge", auth);
 
     // Visual identity: the empty-state watermark must be the DeepCode mark, not an upstream logo.
-    const watermark = await handle.page.locator("[data-v4-draft-logo]").first().getAttribute("data-v4-draft-logo").catch(() => null);
-    if (watermark === null || watermark === "deepcode") pass("identity.watermark", watermark ?? "not on this screen");
+    const watermark = await handle.page
+      .locator("[data-v4-draft-logo]")
+      .first()
+      .getAttribute("data-v4-draft-logo")
+      .catch(() => null);
+    if (watermark === null || watermark === "deepcode")
+      pass("identity.watermark", watermark ?? "not on this screen");
     else fail("identity.watermark", watermark);
 
     // Signed out with no model: the banner must offer DeepCode sign-in (not only "Configure model").
-    const bannerSignIn = await handle.page.locator('[data-testid="deepcode-banner-sign-in"]').count();
+    const bannerSignIn = await handle.page
+      .locator('[data-testid="deepcode-banner-sign-in"]')
+      .count();
     if (bannerSignIn > 0) pass("account.bannerSignIn", "no-model banner offers DeepCode sign-in");
     else warn("account.bannerSignIn", "no-model banner not on screen");
 
-    const signInButtons = await handle.page.locator('[data-testid="deepcode-account-signed-out"]').count();
+    const signInButtons = await handle.page
+      .locator('[data-testid="deepcode-account-signed-out"]')
+      .count();
     if (signInButtons > 0) pass("account.signInEntry", `${signInButtons} rendered`);
     else fail("account.signInEntry", "sign-in entry not rendered");
 
-    await handle.page.screenshot({ path: join(evidenceDir, `${report.platform}-workbench.png`) }).catch(() => {});
+    await handle.page
+      .screenshot({ path: join(evidenceDir, `${report.platform}-workbench.png`) })
+      .catch(() => {});
 
     // Let background start-up traffic happen, then audit every attempted host.
     await new Promise((r) => setTimeout(r, IDLE_NETWORK_MS));
@@ -181,7 +229,11 @@ async function main() {
     ];
     report.network = { attempted: [...new Set(attempted)] };
     const upstream = report.network.attempted.filter((t) => UPSTREAM_HOST.test(t));
-    if (upstream.length === 0) pass("network.noUpstreamHosts", `${report.network.attempted.length} other attempt(s) recorded`);
+    if (upstream.length === 0)
+      pass(
+        "network.noUpstreamHosts",
+        `${report.network.attempted.length} other attempt(s) recorded`,
+      );
     else fail("network.noUpstreamHosts", upstream);
     report.errors = handle.errors.slice(0, 50);
 
@@ -200,21 +252,49 @@ async function main() {
     } catch (error) {
       fail("welcome.onlyOnce", String(error?.message ?? error));
     }
+
+    await closeDesktopApp(handle.app);
+    handle = undefined;
+    const agent = await prepareAgentCheck({ root, home: dirs.home, dataBase: dirs.dataBase });
+    try {
+      handle = await launchDesktopApp({
+        electronBinary: executable,
+        env: { ...env, ...agent.env },
+        proxyUrl: proxy.url,
+        packaged: true,
+        extraArgs: ["--lang=ar", `--open-workspace=${agent.workspace}`],
+        timeoutMs: 120_000,
+      });
+      await waitForDatabaseReady(handle.page, { timeoutMs: 120_000 });
+      const checks = await runAgentCheck(handle.page, agent.model);
+      for (const [name, [ok, detail]] of Object.entries(checks)) (ok ? pass : fail)(name, detail);
+    } catch (error) {
+      fail("agent.run", String(error?.message ?? error));
+    } finally {
+      agent.model.close();
+    }
   } catch (error) {
     fail("launch", String(error?.stack ?? error));
   } finally {
     if (handle) {
-      await handle.page.screenshot({ path: join(evidenceDir, `${report.platform}-final.png`) }).catch(() => {});
+      await handle.page
+        .screenshot({ path: join(evidenceDir, `${report.platform}-final.png`) })
+        .catch(() => {});
       await closeDesktopApp(handle.app);
     }
     await proxy.close();
     await rm(root, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }
 
-  await writeFile(join(evidenceDir, `${report.platform}-report.json`), JSON.stringify(report, null, 2));
+  await writeFile(
+    join(evidenceDir, `${report.platform}-report.json`),
+    JSON.stringify(report, null, 2),
+  );
   const failed = Object.entries(report.checks).filter(([, c]) => !c.ok);
   for (const [name, c] of Object.entries(report.checks)) {
-    console.log(`${c.ok ? (c.warning ? "WARN" : "PASS") : "FAIL"} ${name}: ${typeof c.detail === "string" ? c.detail : JSON.stringify(c.detail)}`);
+    console.log(
+      `${c.ok ? (c.warning ? "WARN" : "PASS") : "FAIL"} ${name}: ${typeof c.detail === "string" ? c.detail : JSON.stringify(c.detail)}`,
+    );
   }
   console.log(`network attempts: ${JSON.stringify(report.network.attempted ?? [])}`);
   return failed.length === 0 ? 0 : 1;

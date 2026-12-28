@@ -12,7 +12,7 @@ shortcut, so users never saw it.
   `onboardingOccupation` was never saved, then the new model. Skipping or closing the setup
   still ends on the model page.
 - The model has the name used by the user's own plan (Flow, Plus, Max, Ultra). Without it in
-  the plan the page says DeepCode Flow and offers the plans.
+  the plan the page says DeepCode Plus, the name in the first paid plan, and offers the plans.
 - Scores come from the base model's official model card. The page claims only the benchmark
   the model leads, and the note says that Claude Opus 5.5 leads others.
 - Opening the setup automatically must not change an existing user's memory or suggestion
