@@ -161,17 +161,17 @@ async function fullUpdateOnMac() {
   // 替换后还要删除旧版本、清除隔离标记，然后才重新打开；慢机器上不止几秒。
   const swappedAt = Date.now();
   const lines = () => execFileSync("ps", ["-axo", "pid,etime,command"], { encoding: "utf8" }).split("\n");
-  // 主进程：命令就是可执行文件本身，后面没有子命令；旧 App 退出时残留的子进程不算。
-  const main = () => lines().filter((line) => line.trimEnd().endsWith(executable));
+  // 主进程启动后会改自己的标题，所以看它的窗口进程；旧 App 已退出，之后出现的都属于新版本。
+  const windows = () => lines().filter((line) => line.includes(`${bundle}/Contents/Frameworks/`) && line.includes("--type=renderer"));
   const cleaned = await until(() => !existsSync(`${bundle}.previous`), 60_000);
   const cleanedAfterMs = Date.now() - swappedAt;
-  const reopened = (await until(() => main().length > 0, 90_000)) && (await sleep(10_000), main().length > 0);
+  const reopened = (await until(() => windows().length > 0, 90_000)) && (await sleep(10_000), windows().length > 0);
   console.log(`INFO after the swap ${JSON.stringify({ cleaned, cleanedAfterMs, checkedAfterMs: Date.now() - swappedAt, processes: lines().filter((line) => /DeepCode|swap\.sh/.test(line)).map((line) => line.slice(0, 200)).slice(0, 8) })}`);
   if (!reopened) {
     try {
       execFileSync("open", [bundle], { encoding: "utf8", stdio: "pipe" });
       await sleep(15_000);
-      console.log(`INFO opened by hand: ${JSON.stringify(main())}`);
+      console.log(`INFO opened by hand: ${JSON.stringify(windows())}`);
     } catch (error) {
       console.log(`INFO opening it by hand: ${error.stderr}`);
     }
