@@ -160,20 +160,24 @@ async function fullUpdateOnMac() {
   const replaced = await until(() => versionOf(bundle) === release.version, 60_000);
   // 替换后还要删除旧版本、清除隔离标记，然后才重新打开；慢机器上不止几秒。
   const swappedAt = Date.now();
-  const processes = () => execFileSync("ps", ["-axo", "pid,etime,command"], { encoding: "utf8" }).split("\n");
-  const reopened = await until(() => processes().some((line) => line.includes(`${bundle}/Contents/MacOS/`)), 90_000);
-  const reopenedAfterMs = reopened ? Date.now() - swappedAt : null;
+  const lines = () => execFileSync("ps", ["-axo", "pid,etime,command"], { encoding: "utf8" }).split("\n");
+  // 主进程：命令就是可执行文件本身，后面没有子命令；旧 App 退出时残留的子进程不算。
+  const main = () => lines().filter((line) => line.trimEnd().endsWith(executable));
+  const cleaned = await until(() => !existsSync(`${bundle}.previous`), 60_000);
+  const cleanedAfterMs = Date.now() - swappedAt;
+  const reopened = (await until(() => main().length > 0, 90_000)) && (await sleep(10_000), main().length > 0);
+  console.log(`INFO after the swap ${JSON.stringify({ cleaned, cleanedAfterMs, checkedAfterMs: Date.now() - swappedAt, processes: lines().filter((line) => /DeepCode|swap\.sh/.test(line)).map((line) => line.slice(0, 200)).slice(0, 8) })}`);
   if (!reopened) {
-    console.log(`INFO processes ${JSON.stringify(processes().filter((line) => /DeepCode|swap\.sh|\bopen\b/.test(line)))}`);
     try {
       execFileSync("open", [bundle], { encoding: "utf8", stdio: "pipe" });
-      console.log("INFO opening it by hand gave no error");
+      await sleep(15_000);
+      console.log(`INFO opened by hand: ${JSON.stringify(main())}`);
     } catch (error) {
       console.log(`INFO opening it by hand: ${error.stderr}`);
     }
   }
   const apps = readdirSync(resolve(bundle, "..")).filter((name) => name.includes("DeepCode"));
-  report(replaced && readdirSync(bundle).join() === "Contents" && apps.length === 1 && reopened, "the new version is in place once and opened", { version: existsSync(join(bundle, "Contents/Info.plist")) ? versionOf(bundle) : null, inside: readdirSync(bundle), apps, reopenedAfterMs });
+  report(replaced && readdirSync(bundle).join() === "Contents" && apps.length === 1 && reopened, "the new version is in place once and opened", { version: existsSync(join(bundle, "Contents/Info.plist")) ? versionOf(bundle) : null, inside: readdirSync(bundle), apps, reopened });
 }
 
 try {
