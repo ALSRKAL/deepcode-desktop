@@ -124,6 +124,14 @@ export async function isMacBuildWithoutDeveloperId(bundlePath: string): Promise<
   }
 }
 
+/**
+ * 修复原因：Electron 的 fs 把 app.asar 当作目录，rm({ recursive: true }) 删除含有 .app 的文件夹时报
+ * ENOTEMPTY。用户下载了更新但没有安装就退出后，再次下载同一版本会一直失败。这里交给系统的 rm。
+ */
+async function removeFolder(path: string): Promise<void> {
+  await execFileAsync("/bin/rm", ["-rf", path]);
+}
+
 async function sha256Hex(filePath: string): Promise<string> {
   const { createReadStream } = await import("node:fs");
   const hash = createHash("sha256");
@@ -155,7 +163,7 @@ export function installMacUnsignedUpdater(updater: UpdaterLike, logger: Logger):
     });
 
     const workDir = join(app.getPath("temp"), "deepcode-mac-update", state.info.version);
-    await rm(workDir, { recursive: true, force: true });
+    await removeFolder(workDir);
     await mkdir(workDir, { recursive: true });
     const zipPath = join(workDir, "update.zip");
 
@@ -193,7 +201,7 @@ export function installMacUnsignedUpdater(updater: UpdaterLike, logger: Logger):
 
     const actual = await sha256Hex(zipPath);
     if (actual !== expected) {
-      await rm(workDir, { recursive: true, force: true });
+      await removeFolder(workDir);
       throw new Error("sha2 checksum mismatch: the downloaded update is corrupted or was altered");
     }
     const unpackDir = join(workDir, "app");
