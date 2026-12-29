@@ -1,0 +1,73 @@
+name: Light update check
+
+# Tries a signed light update, before anyone receives it, on the full version people already have:
+# it must install, start and prove itself. On macOS a complete full update follows, with two clicks on
+# "Restart to update" (docs/specs/macos-updates.md).
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Light update, e.g. 1234-abcdef123 (its pre-release is live-<id>)"
+        required: true
+      base_tag:
+        description: "Full version it is for, e.g. v0.1.28"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, asset: "win-x64.exe" }
+          # Intel: GitHub often has no free Apple Silicon machine.
+          - { os: macos-15-intel, asset: "mac-x64.zip" }
+          - { os: ubuntu-24.04, asset: "linux-x86_64.AppImage" }
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ID: ${{ inputs.id }}
+      BASE: ${{ inputs.base_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+      - name: Download the full version and the light update
+        run: |
+          mkdir -p ../base ../light
+          gh release download "$BASE" --repo "$GITHUB_REPOSITORY" --dir ../base --pattern "*${{ matrix.asset }}" --pattern SHA256SUMS.txt
+          gh release download "live-$ID" --repo "$GITHUB_REPOSITORY" --dir ../light
+          want=$(grep "${{ matrix.asset }}" ../base/SHA256SUMS.txt | cut -d' ' -f1)
+          f=$(ls ../base/*"${{ matrix.asset }}")
+          got=$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1 | tr -d '\\')
+          [ "$want" = "$got" ] || { echo "checksum mismatch"; exit 1; }
+          # Beside the checkout, so the repository's own workspace settings do not apply.
+          (cd .. && npm install --prefix . --no-save --no-audit --no-fund playwright-core@1.59.1)
+      - name: Install and check
+        run: |
+          f=$(ls "$PWD"/../base/*"${{ matrix.asset }}")
+          case "$RUNNER_OS" in
+            Windows)
+              powershell -Command "Start-Process -FilePath '$(cygpath -w "$f")' -ArgumentList '/S','/currentuser' -Wait"
+              app="$(cygpath -w "$LOCALAPPDATA")\\Programs\\DeepCode Studio\\DeepCode Studio.exe" ;;
+            macOS)
+              ditto -x -k "$f" "$HOME/Applications" && codesign --force --deep --sign - "$HOME/Applications/DeepCode Studio.app"
+              app="$HOME/Applications/DeepCode Studio.app/Contents/MacOS/DeepCode Studio" ;;
+            Linux)
+              sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null
+              chmod +x "$f" && (cd ../base && "$f" --appimage-extract >/dev/null)
+              app="$PWD/../base/squashfs-root/deepcode-studio" ;;
+          esac
+          run=(node scripts/ci/published-light-update-check.mjs --app "$app" --packages ../light --id "$ID")
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a --server-args="-screen 0 1440x900x24" "${run[@]}"; else "${run[@]}"; fi

@@ -84,6 +84,9 @@ dependency code, and publishes the pre-release `live-<id>`. The site lists it as
 version is released, the installer check of every system tries a good and a broken light update signed with
 a throwaway key (`scripts/live-update/make-trial.mjs`, `--light-updates`).
 
+After it is made and before it is sent to anyone, `light-update-check.yml` installs the real package on the
+real full version on Windows, macOS and Linux; on macOS a complete full update follows, with two clicks.
+
 ## Rollout on the site
 
 Draft → testers (accounts chosen by email) → a share of users (10, 25, 50, 100 %) → stopped. The share is
