@@ -89,6 +89,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Locked window blocks quitting, unlocked window does not
+        timeout-minutes: 5
         run: |
           version=$(node -p "require('./packages/desktop/package.json').devDependencies.electron.replace(/^[^0-9]*/, '')")
           mkdir -p "$RUNNER_TEMP/e" && cp packages/desktop/scripts/mac-locked-window-quit.mjs "$RUNNER_TEMP/e/" && cd "$RUNNER_TEMP/e"
