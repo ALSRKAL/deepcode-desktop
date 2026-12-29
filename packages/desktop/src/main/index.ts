@@ -757,6 +757,12 @@ function markForceQuit(reason: string) {
 
   forceQuitRef.current = true;
   logger.info(`[app-quit] forceQuit enabled (${reason})`);
+  // 修复原因：更新窗口在“下载中/已就绪”时 setClosable(false)。macOS 上 Electron 遇到不可关闭的窗口
+  // 会取消整个 app.quit()（NativeWindowMac::Close → OnWindowCloseCancelled），主窗口关了但进程不退出，
+  // 用户再次点击“重启以更新”就会启动第二个替换脚本。退出一旦确定，先解除锁定再关窗。
+  if (updateStatusWindow) {
+    syncUpdateStatusWindowClosePolicy(updateStatusWindow);
+  }
 }
 
 function markExplicitQuit(reason: string) {

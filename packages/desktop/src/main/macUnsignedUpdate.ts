@@ -11,7 +11,7 @@
  * 事件（download-progress / update-downloaded / error）照旧从同一个 updater 发出，
  * 所以 UI 的“下载中 → 重启以更新”流程不变。已用 Developer ID 签名的构建不走这里。
  */
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { access, chmod, mkdir, readdir, rm, writeFile } from "node:fs/promises";
@@ -51,23 +51,67 @@ export function pickMacUpdateFile(files: readonly ManifestFile[]): ManifestFile 
 }
 
 /** Waits for the app to exit, swaps the bundle (restoring the old one on failure), reopens it. */
-export function buildMacSwapScript(input: { pid: number; target: string; staged: string }): string {
+export function buildMacSwapScript(input: { pid: number; target: string; staged: string; waitSeconds?: number }): string {
   const q = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
+  // 修复原因（2026-12-29，真实用户机器）：两个脚本同时等同一个进程退出，一个在删除
+  // "$TARGET.previous"，另一个把旧 App mv 进去，结果新版本被嵌套进旧 .app 目录，macOS 显示应用损坏。
+  // 因此：用 mkdir 作原子锁只放行一个脚本；进程仍在运行或新包不完整时什么都不动；
+  // 每次 mv 前目标必须不存在，否则 mv 会变成“移动到目录里面”。
   return `#!/bin/sh
 PID=${input.pid}
 TARGET=${q(input.target)}
 STAGED=${q(input.staged)}
+LOCK="$(dirname "$0")/swap.lock"
+mkdir "$LOCK" 2>/dev/null || exit 0
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 i=0
-while kill -0 "$PID" 2>/dev/null && [ $i -lt 240 ]; do sleep 0.5; i=$((i+1)); done
-rm -rf "$TARGET.previous"
-if mv "$TARGET" "$TARGET.previous" && mv "$STAGED" "$TARGET"; then
+while kill -0 "$PID" 2>/dev/null; do
+  [ $i -lt ${(input.waitSeconds ?? 120) * 2} ] || exit 1
+  sleep 0.5; i=$((i+1))
+done
+if [ -f "$STAGED/Contents/Info.plist" ] && [ -d "$STAGED/Contents/MacOS" ]; then
   rm -rf "$TARGET.previous"
-else
-  [ -d "$TARGET" ] || mv "$TARGET.previous" "$TARGET"
+  if [ ! -e "$TARGET.previous" ] && mv "$TARGET" "$TARGET.previous"; then
+    if mv "$STAGED" "$TARGET"; then
+      rm -rf "$TARGET.previous"
+    else
+      rm -rf "$TARGET"
+      mv "$TARGET.previous" "$TARGET"
+    fi
+  fi
 fi
 xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null
 open "$TARGET"
 `;
+}
+
+/** Starts the swap helper; while one is still waiting, further calls start nothing and return false. */
+export function createSwapHelperStarter(
+  spawnHelper: (scriptPath: string) => Pick<ChildProcess, "once" | "unref"> = (scriptPath) =>
+    spawn("/bin/sh", [scriptPath], { detached: true, stdio: "ignore" }),
+): (scriptPath: string, script: string) => Promise<boolean> {
+  let running = false;
+  return async (scriptPath, script) => {
+    // 必须在第一个 await 之前占位，否则两次快速点击都会通过检查。
+    if (running) return false;
+    running = true;
+    const release = () => {
+      running = false;
+    };
+    try {
+      await writeFile(scriptPath, script);
+      await chmod(scriptPath, 0o755);
+      const child = spawnHelper(scriptPath);
+      // 脚本先于 App 结束 = 它放弃了（App 没有退出）；允许用户再次点击。
+      child.once("exit", release);
+      child.once("error", release);
+      child.unref();
+      return true;
+    } catch (error) {
+      release();
+      throw error;
+    }
+  };
 }
 
 export async function isMacBuildWithoutDeveloperId(bundlePath: string): Promise<boolean> {
@@ -93,6 +137,7 @@ export function installMacUnsignedUpdater(updater: UpdaterLike, logger: Logger):
   const bundlePath = appBundlePathFromExecPath(process.execPath);
   if (!bundlePath) return;
   let staged: { appPath: string; version: string } | null = null;
+  const startSwapHelper = createSwapHelperStarter();
   // Squirrel 不参与：退出时不自动安装，只在用户点击“重启以更新”时替换。
   updater.autoInstallOnAppQuit = false;
 
@@ -172,12 +217,16 @@ export function installMacUnsignedUpdater(updater: UpdaterLike, logger: Logger):
       return;
     }
     const scriptPath = join(dirname(staged.appPath), "..", "swap.sh");
-    void writeFile(scriptPath, buildMacSwapScript({ pid: process.pid, target: bundlePath, staged: staged.appPath }))
-      .then(() => chmod(scriptPath, 0o755))
-      .then(() => {
-        const child = spawn("/bin/sh", [scriptPath], { detached: true, stdio: "ignore" });
-        child.unref();
-        logger.info("[auto-update] mac update swap scheduled; quitting");
+    void startSwapHelper(
+      scriptPath,
+      buildMacSwapScript({ pid: process.pid, target: bundlePath, staged: staged.appPath }),
+    )
+      .then((started) => {
+        logger.info(
+          started
+            ? "[auto-update] mac update swap scheduled; quitting"
+            : "[auto-update] mac update swap already waiting; quitting again",
+        );
         app.quit();
       })
       .catch((error: unknown) => {

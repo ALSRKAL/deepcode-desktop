@@ -78,6 +78,25 @@ jobs:
           (cd node-repl-host && node --import tsx --test --test-isolation=none test/browser-tool.test.ts test/computer-tool.test.ts)
           (cd bootstrap && node --import tsx --test --test-isolation=none test/official-plugin-runtime.test.ts test/built-in-node-repl.test.ts)
 
+  # A locked update window once kept the app from closing for an update (docs/specs/macos-updates.md).
+  mac-quit:
+    name: macOS closes for an update
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Locked window blocks quitting, unlocked window does not
+        run: |
+          version=$(node -p "require('./packages/desktop/package.json').devDependencies.electron.replace(/^[^0-9]*/, '')")
+          mkdir -p "$RUNNER_TEMP/e" && cp packages/desktop/scripts/mac-locked-window-quit.mjs "$RUNNER_TEMP/e/" && cd "$RUNNER_TEMP/e"
+          npm init -y >/dev/null && npm install --no-audit --no-fund "electron@$version"
+          for mode in locked unlocked; do
+            ./node_modules/.bin/electron mac-locked-window-quit.mjs $mode 2>/dev/null | grep '^result=' | head -1 | tee "$mode.txt"
+          done
+          [ "$(cat locked.txt)" = result=blocked ] && [ "$(cat unlocked.txt)" = result=quit ]
+
   remote-assets:
     name: Bundled Linux remote runtime
     if: (github.event_name == 'workflow_dispatch' && !inputs.checks_only) || (github.event_name == 'push' && github.ref_type == 'tag')
