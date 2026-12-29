@@ -158,15 +158,22 @@ async function fullUpdateOnMac() {
   report(fixed.detail.live === values.id && fixed.detail.closedAfterMs !== null, "the app closes on the first click", fixed.detail);
   if (fixed.detail.closedAfterMs === null) return;
   const replaced = await until(() => versionOf(bundle) === release.version, 60_000);
-  await sleep(8_000);
-  const apps = readdirSync(resolve(bundle, "..")).filter((name) => name.includes("DeepCode"));
-  let reopened = true;
-  try {
-    execFileSync("pgrep", ["-f", `${bundle}/Contents/MacOS/`]);
-  } catch {
-    reopened = false;
+  // 替换后还要删除旧版本、清除隔离标记，然后才重新打开；慢机器上不止几秒。
+  const swappedAt = Date.now();
+  const processes = () => execFileSync("ps", ["-axo", "pid,etime,command"], { encoding: "utf8" }).split("\n");
+  const reopened = await until(() => processes().some((line) => line.includes(`${bundle}/Contents/MacOS/`)), 90_000);
+  const reopenedAfterMs = reopened ? Date.now() - swappedAt : null;
+  if (!reopened) {
+    console.log(`INFO processes ${JSON.stringify(processes().filter((line) => /DeepCode|swap\.sh|\bopen\b/.test(line)))}`);
+    try {
+      execFileSync("open", [bundle], { encoding: "utf8", stdio: "pipe" });
+      console.log("INFO opening it by hand gave no error");
+    } catch (error) {
+      console.log(`INFO opening it by hand: ${error.stderr}`);
+    }
   }
-  report(replaced && readdirSync(bundle).join() === "Contents" && apps.length === 1 && reopened, "the new version is in place once and opened", { version: existsSync(join(bundle, "Contents/Info.plist")) ? versionOf(bundle) : null, inside: readdirSync(bundle), apps, reopened });
+  const apps = readdirSync(resolve(bundle, "..")).filter((name) => name.includes("DeepCode"));
+  report(replaced && readdirSync(bundle).join() === "Contents" && apps.length === 1 && reopened, "the new version is in place once and opened", { version: existsSync(join(bundle, "Contents/Info.plist")) ? versionOf(bundle) : null, inside: readdirSync(bundle), apps, reopenedAfterMs });
 }
 
 try {
