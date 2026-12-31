@@ -75,7 +75,7 @@ it("sends only the version and a steady random number", async () => {
   await control.refresh();
   await control.refresh();
   const queries = requests.map(({ url }) => Object.fromEntries(new URL(url).searchParams));
-  expect(Object.keys(queries[0]!).sort()).toEqual(["b", "v"]);
+  expect(Object.keys(queries[0]!).sort()).toEqual(["b", "g", "v"]);
   expect(queries[1]!.b).toBe(queries[0]!.b);
 });
 
@@ -83,6 +83,29 @@ it("never sends the device key over plain http", async () => {
   const plain = client([() => Response.json(ANSWER)], { origin: "http://site.test" });
   await plain.control.refresh();
   expect(plain.requests[0]!.headers.authorization).toBeUndefined();
+});
+
+it("claims a gift with the device key, and keeps it when the site does not take it", async () => {
+  const gift = { id: "g1", text: { ar: "هدية", en: "Gift" }, gift: true };
+  const { control, requests } = client([
+    () => Response.json({ ...ANSWER, notices: [gift, { ...gift, id: "old", gift: "yes" }] }),
+    () => new Response("down", { status: 502 }),
+    () => Response.json({ ok: true }),
+  ]);
+  await control.refresh();
+  expect(control.view().notices.map((notice) => notice.gift)).toEqual([true, false]);
+  expect(await control.claimGift("g1")).toBe(false);
+  expect(control.view().notices).toHaveLength(2);
+  expect(await control.claimGift("g1")).toBe(true);
+  expect(control.view().notices.map(({ id }) => id)).toEqual(["old"]);
+  expect(requests[2]).toMatchObject({
+    url: "https://site.test/api/v1/client/gift",
+    headers: { authorization: "Bearer sk-dc-test" },
+  });
+  // 离线：不抛错。
+  expect(await control.claimGift("old")).toBe(false);
+  const saved = JSON.parse(readFileSync(join(dir, ".deepcode/live/control.json"), "utf8"));
+  expect(saved.notices).toHaveLength(1);
 });
 
 it("asks again on focus only after two minutes", async () => {

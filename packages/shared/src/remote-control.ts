@@ -17,6 +17,8 @@ const NoticeSchema = z.object({
   text: z.object({ ar: z.string().max(500), en: z.string().max(500) }),
   tone: z.enum(["info", "warning"]).catch("info"),
   linkPath: z.string().max(300).nullable().catch(null),
+  /** 送给这位客户的计划，领取后才生效。 */
+  gift: z.boolean().catch(false),
 });
 export type RemoteNotice = z.infer<typeof NoticeSchema>;
 

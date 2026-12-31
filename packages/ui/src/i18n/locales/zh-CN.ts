@@ -1,6 +1,11 @@
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
   "deepcode.notice.open": "打开页面",
+  "deepcode.gift.title": "送你的礼物",
+  "deepcode.gift.claim": "领取",
+  "deepcode.gift.claiming": "请稍候…",
+  "deepcode.gift.done": "已领取，新计划已生效。",
+  "deepcode.gift.failed": "领取失败，请检查网络后重试。",
   "deepcode.lightUpdate.ready": "新的改进已就绪。",
   "deepcode.lightUpdate.restart": "立即重启",
   "deepcode.lightUpdate.hint": "也会在下次打开应用时自动生效。",

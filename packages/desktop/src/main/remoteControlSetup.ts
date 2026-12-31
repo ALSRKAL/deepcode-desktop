@@ -62,6 +62,9 @@ export function setupRemoteControl(setup: RemoteControlSetup): void {
     }
     return control.view();
   });
+  ipcMain.handle(PlatformChannels.DeepCodeClaimGift, (_event, id: unknown) =>
+    typeof id === "string" ? control.claimGift(id) : false,
+  );
   ipcMain.handle(PlatformChannels.DeepCodeRestartForUpdate, async () => {
     if (setup.runningSessions() > 0) return "busy" as const;
     await setup.prepareQuit();

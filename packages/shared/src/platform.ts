@@ -466,6 +466,8 @@ export interface DeepCodeAccountBridge {
   onRemoteControlChanged?(
     handler: (view: import("./remote-control.js").RemoteControlView) => void,
   ): () => void;
+  /** 领取站点送的计划；false 表示没有领到，可以再试。 */
+  claimGift?(id: string): Promise<boolean>;
   /** `busy`：有对话正在运行，没有重启。 */
   restartForUpdate?(): Promise<"restarting" | "busy">;
 }

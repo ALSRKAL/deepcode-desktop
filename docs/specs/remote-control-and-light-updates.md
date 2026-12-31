@@ -14,6 +14,10 @@ every 10 minutes, and when a window gets focus after more than 2 minutes. The an
   uses it nor offers to turn it on. Conversations already open keep it until the app restarts.
 - `notices`: short announcements in Arabic and English, shown at the top of the window until the user
   closes them. A closed notice does not come back. Links open only on our own site.
+- A notice with `gift` is a plan for one customer. It opens in the middle of the window with *Claim* and
+  *Cancel*. Claim posts its id to `POST <web>/api/v1/client/gift` with the device key; the plan and its
+  days start then, once. Cancel hides it until the app is opened again; the owner decides how long it can
+  be claimed. The app asks with `g=1`, because an app without this window would show it as plain news.
 - `agentNote`: extra text for the agent (4,000 characters at most), added to new conversations below the
   user's own instructions, which win when they disagree. It is shown to nobody but never holds secrets.
 - Skills and tool servers the owner publishes come through the signed content sync that already exists

@@ -1,6 +1,11 @@
 /** English translations */
 const enUS: Record<string, string> = {
   "deepcode.notice.open": "Open page",
+  "deepcode.gift.title": "A gift for you",
+  "deepcode.gift.claim": "Claim",
+  "deepcode.gift.claiming": "One moment…",
+  "deepcode.gift.done": "Claimed. Your new plan is active.",
+  "deepcode.gift.failed": "That did not work. Check your connection and try again.",
   "deepcode.lightUpdate.ready": "A new improvement is ready.",
   "deepcode.lightUpdate.restart": "Restart now",
   "deepcode.lightUpdate.hint": "Or it starts the next time you open the app.",

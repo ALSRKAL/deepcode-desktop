@@ -441,6 +441,8 @@ export const PlatformChannels = {
   DeepCodeRemoteControlChanged: "deepcode:remote-control-changed",
   /** Renderer → Main：重启以使用已下载的轻量更新；有对话在运行时不重启 */
   DeepCodeRestartForUpdate: "deepcode:restart-for-update",
+  /** Renderer → Main：领取站点送给这位客户的计划 */
+  DeepCodeClaimGift: "deepcode:claim-gift",
 } as const;
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
@@ -1160,6 +1162,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.DeepCodeRemoteControlChanged]: {
     request: import("./remote-control.js").RemoteControlView;
     response: void;
+  };
+  [PlatformChannels.DeepCodeClaimGift]: {
+    request: string;
+    response: boolean;
   };
   [PlatformChannels.DeepCodeRestartForUpdate]: {
     request: void;

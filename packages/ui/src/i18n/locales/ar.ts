@@ -1,6 +1,11 @@
 /** Arabic translations (machine-translated draft; needs human review) */
 const ar: Record<string, string> = {
   "deepcode.notice.open": "افتح الصفحة",
+  "deepcode.gift.title": "هدية لك",
+  "deepcode.gift.claim": "استلام",
+  "deepcode.gift.claiming": "لحظة…",
+  "deepcode.gift.done": "تم الاستلام. اشتراكك الجديد يعمل الآن.",
+  "deepcode.gift.failed": "لم يتم الاستلام. تأكد من الإنترنت وحاول مرة أخرى.",
   "deepcode.lightUpdate.ready": "تحسين جديد جاهز.",
   "deepcode.lightUpdate.restart": "أعد التشغيل الآن",
   "deepcode.lightUpdate.hint": "أو يعمل وحده عند فتح التطبيق مرة ثانية.",

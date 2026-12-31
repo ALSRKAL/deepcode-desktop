@@ -579,6 +579,8 @@ contextBridge.exposeInMainWorld("zcode", {
       return () =>
         ipcRenderer.removeListener(PlatformChannels.DeepCodeRemoteControlChanged, handler);
     },
+    claimGift: (id: string): Promise<boolean> =>
+      ipcRenderer.invoke(PlatformChannels.DeepCodeClaimGift, id),
     restartForUpdate: (): Promise<"restarting" | "busy"> =>
       ipcRenderer.invoke(PlatformChannels.DeepCodeRestartForUpdate),
   },

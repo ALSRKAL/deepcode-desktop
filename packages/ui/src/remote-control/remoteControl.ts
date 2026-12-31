@@ -79,6 +79,14 @@ export function nextNotice(
   notices: readonly RemoteNotice[],
   closed: readonly string[],
 ): RemoteNotice | null {
-  const open = notices.filter(({ id }) => !closed.includes(id));
+  const open = notices.filter(({ id, gift }) => !gift && !closed.includes(id));
   return open.find(({ tone }) => tone === "warning") ?? open[0] ?? null;
+}
+
+/** 礼物不进“已关闭”名单：旧版本里关掉的同一条，更新后仍然能领。 */
+export function nextGift(
+  notices: readonly RemoteNotice[],
+  hidden: readonly string[],
+): RemoteNotice | null {
+  return notices.find(({ id, gift }) => gift && !hidden.includes(id)) ?? null;
 }

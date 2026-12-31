@@ -48,6 +48,8 @@ export interface RemoteControlClient {
   start(): Promise<void>;
   refresh(): Promise<void>;
   onFocus(): void;
+  /** 领取站点送的计划；失败时返回 false，不抛错。 */
+  claimGift(id: string): Promise<boolean>;
   view(): RemoteControlView;
   /** 主窗口与后台都就绪。 */
   ready(): void;
@@ -91,19 +93,44 @@ export function createRemoteControl(deps: RemoteControlDeps): RemoteControlClien
     await rename(temporary, path);
   }
 
+  /** 设备密钥只通过 https（或本机）发送。 */
+  async function authorization(): Promise<{ authorization?: string }> {
+    const secure = new URL(deps.origin).protocol === "https:" || isLoopback(deps.origin);
+    const key = secure ? await deps.deviceKey().catch(() => null) : null;
+    return key ? { authorization: `Bearer ${key}` } : {};
+  }
+
+  async function claimGift(id: string): Promise<boolean> {
+    try {
+      const response = await fetchImpl(new URL("/api/v1/client/gift", deps.origin), {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(await authorization()) },
+        body: JSON.stringify({ id }),
+        redirect: "error",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) return false;
+      // 立刻从本地答案里去掉，否则断网重启后会再问一次。
+      control = { ...control, notices: control.notices.filter((notice) => notice.id !== id) };
+      await save(control).catch(() => undefined);
+      announce();
+      return true;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      deps.logger.warn("[remote-control] gift not claimed", { reason });
+      return false;
+    }
+  }
+
   async function ask(): Promise<RemoteControl | null> {
     const url = new URL("/api/v1/client/control", deps.origin);
     // 站点只需要知道版本和灰度号；不发送任何能认出用户的内容。
     url.searchParams.set("v", deps.baseVersion);
     url.searchParams.set("b", String(liveBucket()));
-    const key = await deps.deviceKey().catch(() => null);
+    // 旧版本不会显示礼物窗口，站点只把礼物发给说自己会显示的版本。
+    url.searchParams.set("g", "1");
     const response = await fetchImpl(url, {
-      headers: {
-        accept: "application/json",
-        ...(key && (url.protocol === "https:" || isLoopback(deps.origin))
-          ? { authorization: `Bearer ${key}` }
-          : {}),
-      },
+      headers: { accept: "application/json", ...(await authorization()) },
       redirect: "error",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -192,6 +219,7 @@ export function createRemoteControl(deps: RemoteControlDeps): RemoteControlClien
       timer.unref();
     },
     refresh,
+    claimGift,
     onFocus() {
       if (lastAsked > 0 && now() - lastAsked > FOCUS_MS) void refresh();
     },
